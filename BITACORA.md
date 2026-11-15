@@ -1835,3 +1835,19 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
   - anexo de reproducibilidad: Neo4j en uso, OpenCTI opcional y los topics de FA y v2;
   - bibliografía: COMISET (Zenodo, Data in Brief 2025) y Atomic Red Team.
 - Compila sin referencias sin resolver ni líneas desbordadas.
+
+### 2026-11-15 (1) — F5 arranca: plan revisado, modelo del grafo e inventario observado
+- **Con qué/quién:** Javier (aprobó replantear F5 y pidió mantener Dagster o Airflow para automatizar algo); Claude Code (plan, inventario, código y esta entrada).
+- **Plan de F5 revisado** (ROADMAP rev. 7):
+  - ML-3 aprende sobre el grafo de ATT&CK (predecir la siguiente técnica probable), porque la red del corpus tiene 4 equipos y ahí no se puede entrenar;
+  - el bucle neurosimbólico queda como «el modelo propone la técnica, Datalog comprueba si es factible en esta red»;
+  - inventario real más una capa sintética declarada;
+  - **Dagster se mantiene** y orquesta el ciclo del grafo (feed de IOCs, campañas, hechos → Soufflé → rutas, métricas), después de que funcione a mano;
+  - orden: primero lo simbólico (núcleo del 28-02), después analítica, orquestación y ML-3.
+- **Inventario de la materia prima:** 4 equipos en dos subredes, un quinto sin monitorizar, la infraestructura del atacante y el origen del RDP; sesiones, privilegios y conexiones reales.
+  - **Los dos días de APT29 son dos montajes distintos** (cambia el SID del dominio y los usuarios). Cada día es un escenario: se diseña con el día 1 y se valida con el día 2.
+- **`graph/model.md`:** tres capas (conocimiento, inventario observado, escenario sintético), con la procedencia en cada nodo y relación (`observado`, `inferido`, `sintetico`) y 7 reglas de inferencia escritas.
+- **`graph/inventory/`:** construcción pura con 12 tests, extracción de ClickHouse y carga idempotente en Neo4j. Las direcciones públicas se agrupan en un nodo `internet`.
+- **En Neo4j:** `apt29-day1` (40 nodos, 101 relaciones) y `apt29-day2` (39 y 106), con las 10 campañas v2 enlazadas a sus equipos y a sus técnicas de ATT&CK. La capa de conocimiento no cambia.
+- **Siguiente:** capa sintética (activo crítico y vulnerabilidades), instalar Soufflé y las primeras reglas Datalog sobre el día 1.
+- **Archivos tocados:** `graph/{model.md,__init__.py,inventory/*}`, `docs/ROADMAP.md`; fuera de git, `data/graph/`.
