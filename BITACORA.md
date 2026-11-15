@@ -1851,3 +1851,22 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **En Neo4j:** `apt29-day1` (40 nodos, 101 relaciones) y `apt29-day2` (39 y 106), con las 10 campañas v2 enlazadas a sus equipos y a sus técnicas de ATT&CK. La capa de conocimiento no cambia.
 - **Siguiente:** capa sintética (activo crítico y vulnerabilidades), instalar Soufflé y las primeras reglas Datalog sobre el día 1.
 - **Archivos tocados:** `graph/{model.md,__init__.py,inventory/*}`, `docs/ROADMAP.md`; fuera de git, `data/graph/`.
+
+### 2026-11-15 (2) — F5: capa sintética, Soufflé y primeras reglas Datalog
+- **Con qué/quién:** Javier (pidió seguir con la capa sintética y Soufflé); Claude Code (diseño, código, mediciones y esta entrada).
+- **Capa sintética** (`graph/seed/`), todo con `origen: sintetico`:
+  - 3 vulnerabilidades con cifras reales (CVSS de NVD, EPSS de FIRST, catálogo de explotadas de CISA; consultados hoy): Zerologon en el controlador de dominio, SMBGhost en NASHUA y la elevación local de BITS en UTICA;
+  - regla: una vulnerabilidad remota solo se asigna si su servicio se observó en ese escenario (SMBGhost entra el día 1 y se omite el día 2);
+  - 4 activos con criticidad y la posición del adversario.
+- **Cargador único** `graph/cargar.py` para las dos capas (antes `graph/inventory/cargar.py`): cada capa regenera solo lo suyo.
+- **Soufflé 2.5** como imagen Docker (`infra/souffle/`, SHA-512 de la release comprobado), perfil `reason`, sin red. Se eligió Docker porque en WSL no hay `sudo` y porque queda reproducible.
+- **Primeras reglas** (`graph/datalog/attack.dl`, 12 reglas) y exportador de hechos desde Neo4j (`graph/datalog/exportar.py`):
+  - alcanzabilidad por conexión observada o por misma subred (inferida y marcada);
+  - la traza de la derivación sale como grafo Y/O (`app` y `pre`);
+  - `confirmed` enlaza cada paso con la campaña del Pilar A que lo confirma.
+- **Resultado en el día 1:** el razonador deriva la cadena real y las campañas confirman todos sus pasos (escalada en SCRANTON, robo de credenciales, salto a NASHUA por tres puertos, robo de credenciales allí). Además deriva lo posible que no ocurrió: el dominio por Zerologon y NASHUA por SMBGhost.
+- **Pendiente:**
+  - la regla de acceso inicial se cumple también en NASHUA, que alcanza al C2 porque ya estaba comprometido: falta el orden temporal;
+  - validar en el día 2 sin tocar las reglas;
+  - tests de las reglas, extracción de rutas e importación a Neo4j como `(:AttackPath)`.
+- **Archivos tocados:** `graph/{cargar.py,model.md,seed/*,datalog/*}`, `graph/inventory/extraer.py`, `infra/{docker-compose.yml,souffle/Dockerfile}`, `docs/ROADMAP.md`.
