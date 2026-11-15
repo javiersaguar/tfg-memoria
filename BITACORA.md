@@ -1894,3 +1894,21 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Lección:** antes de añadir una regla que explique un resultado, comprobar que lo explica por la razón correcta. Aquí la primera idea cuadraba las cifras con la cuenta equivocada.
 - **Siguiente:** F5.2 (analítica con GDS) y Dagster (F5.5); después ML-3.
 - **Archivos tocados:** `graph/datalog/{attack_v2.dl,exportar.py,razonar.py,test_reglas.py}`, `graph/inventory/{construir.py,extraer.py,test_construir.py}`, `graph/{cargar.py,model.md}`, `infra/docker-compose.yml`, `docs/ROADMAP.md`.
+
+### 2026-11-15 (5) — F5.2 y F5.5: analítica con GDS y ciclo orquestado con Dagster
+- **Con qué/quién:** Javier (pidió la analítica de grafos y Dagster para automatizar el ciclo); Claude Code (diseño, código, pruebas y esta entrada).
+- **Grafo de derivación en Neo4j:** además de las rutas elegidas, se cargan todos los estados del adversario y todas las aplicaciones de regla (`:AttackState`, `:RuleApp`). Es lo que da sentido a la analítica: la red tiene 4 equipos, pero el grafo de derivación tiene 51 y 63 nodos.
+- **F5.2 (`graph/analytics/gds.py`, GDS 2.13.13):**
+  - red: el controlador de dominio es el más central y el equipo de entrada el segundo punto de paso;
+  - cuellos de botella: cada estado lleva los activos que se pierden si se corta (análisis exacto), y se compara con la intermediación de GDS, que sobrevalora los estados con alternativas;
+  - Dijkstra con costes (0 confirmado, −ln(EPSS) si hay vulnerabilidad, 1 el resto): **solo 3 de 4 caminos el día 1 y 2 de 4 el día 2 son ataques válidos**, porque GDS no entiende que una regla necesita todas sus precondiciones. Las rutas se siguen sacando con la búsqueda de pruebas propia.
+- **F5.5:**
+  - `graph/pipeline.py`: el ciclo completo con un comando, sin orquestador;
+  - Dagster 1.13.30 en el perfil `orchestration`, imagen construida sobre la de Soufflé (sin socket de Docker ni `.env` montados);
+  - 5 activos particionados por escenario y `caducidad_indicadores`; sensor `campanas_nuevas` (lanza el ciclo cuando cambian las campañas en ClickHouse) y planificación diaria de la caducidad;
+  - probado dentro del contenedor: el ciclo del día 2 en unos 8 s, 6 de 6 campañas explicadas.
+- **Caducidad de indicadores** (`cti/feeds/caducidad.py`, idea de OpenCTI en F4.2): 29.810 de 135.737 caducados a 15-11-2026.
+- **Estado de F5:** parte simbólica cumplida (DoD 1, 2, 3 y 6). Falta ML-3 (DoD 4 y 5).
+- **Pendiente:** arrancar el servicio de Dagster (`./scripts/up.sh orchestration`) y verlo en la interfaz; el feed de ThreatFox como activo; pasar F5 a la memoria.
+- **Tests:** 66 (los de `graph/`, la caducidad y el cargador STIX).
+- **Archivos tocados:** `graph/{pipeline.py,cargar.py,model.md,analytics/*,datalog/{razonar,exportar,test_reglas}.py}`, `cti/feeds/{caducidad,test_caducidad}.py`, `orchestration/*`, `infra/{docker-compose.yml,dagster/Dockerfile}`, `scripts/up.sh`, `docs/ROADMAP.md`.
