@@ -1912,3 +1912,22 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Pendiente:** arrancar el servicio de Dagster (`./scripts/up.sh orchestration`) y verlo en la interfaz; el feed de ThreatFox como activo; pasar F5 a la memoria.
 - **Tests:** 66 (los de `graph/`, la caducidad y el cargador STIX).
 - **Archivos tocados:** `graph/{pipeline.py,cargar.py,model.md,analytics/*,datalog/{razonar,exportar,test_reglas}.py}`, `cti/feeds/{caducidad,test_caducidad}.py`, `orchestration/*`, `infra/{docker-compose.yml,dagster/Dockerfile}`, `scripts/up.sh`, `docs/ROADMAP.md`.
+
+### 2026-11-15 (6) — F5.4: ML-3 evaluado (resultado negativo) y bucle neurosimbólico
+- **Con qué/quién:** Javier (dio paso a ML-3); Claude Code (protocolo, código, evaluación y esta entrada).
+- **Protocolo fijado antes de entrenar** (`ml/graph/evaluar.py`): 227 entidades de ATT&CK v19.2 (172 grupos y 55 campañas, 4.704 relaciones, 222 técnicas padre); reparto en 5 bloques **por familia** (un grupo y sus campañas atribuidas van juntos, para no filtrar información); por entidad, 5 repeticiones ocultando el 30 % de sus técnicas; métricas por entidad; sin búsqueda de hiperparámetros.
+- **Resultados** (202 entidades evaluadas):
+  - popularidad MRR 0,610; `knn_tecnicas` 0,670; **`knn_entidades` 0,691**; FastRP de GDS 0,598; combinado 0,679;
+  - **los modelos aprendidos no superan a la mejor línea base** (FastRP −0,093 [−0,126, −0,060]; combinado −0,012 [−0,024, +0,001]);
+  - mirar la consulta sí aporta frente a la popularidad (+0,081 [+0,048, +0,113]).
+- **Decisión por la regla fijada:** el bucle usa `knn_entidades`. No se ajustó nada tras ver las cifras ni se entrenó una GNN.
+- **Bucle neurosimbólico** (`ml/graph/bucle.py`): tras cada campaña, el modelo (entrenado sin la familia de APT29) propone técnicas, y el razonador da la frontera de pasos factibles; solo se presenta lo que alguna regla factible realiza, con el equipo o la cuenta.
+- **Evaluación del bucle** (caso de estudio, 8 transiciones en 2 escenarios):
+  - el paso siguiente real estaba en la frontera del razonador en **6 de 8**; las otras dos son repeticiones que no cambian el estado del adversario;
+  - el modelo solo tenía la técnica nueva en los puestos 43, 18 y 151 de 222; tras verificar, 2, 2 y 4, entre 3 o 4 opciones;
+  - 8,8 de las 10 primeras propuestas del modelo no tienen regla en el razonador;
+  - frente al plan, 5,2 aciertos de 10 con el modelo y 6,0 con la popularidad.
+- **Lectura:** el bucle funciona y cumple su garantía (nada se presenta sin derivación), pero en este corpus el valor lo pone la parte simbólica. Se informa como resultado, no se maquilla.
+- **Estado:** DoD de F5 cumplido (ROADMAP rev. 9). Falta pasar F5 a la memoria LaTeX.
+- **Tests:** 69 (13 nuevos en `ml/graph/`).
+- **Archivos tocados:** `ml/graph/{datos,evaluar,bucle,test_evaluar,test_bucle}.py`, `graph/datalog/tecnicas.json`, `docs/ROADMAP.md`; fuera de git, `data/ml3/`.
