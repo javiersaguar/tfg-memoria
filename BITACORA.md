@@ -1931,3 +1931,17 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Estado:** DoD de F5 cumplido (ROADMAP rev. 9). Falta pasar F5 a la memoria LaTeX.
 - **Tests:** 69 (13 nuevos en `ml/graph/`).
 - **Archivos tocados:** `ml/graph/{datos,evaluar,bucle,test_evaluar,test_bucle}.py`, `graph/datalog/tecnicas.json`, `docs/ROADMAP.md`; fuera de git, `data/ml3/`.
+
+### 2026-11-15 (7) — Memoria: Pilar B (sección 3.16 y anexo)
+- **Con qué/quién:** Javier (dio paso); Claude Code (redacción y esta entrada).
+- **Cuerpo:** de 50 a **54 páginas** (límite 60). Quedan 6 para F6, F7 y las conclusiones: el capítulo de Resultados (2 páginas de protocolo) habrá que condensarlo cuando llegue F7.
+- **Nueva sección 3.16 «Pilar B: grafo de ataque razonado»** (`sections/pilarB.tex`):
+  - grafo con procedencia (conocimiento, observado o inferido, sintético y derivado) y las dos normas de la capa sintética;
+  - razonamiento en Datalog, con las dos diferencias frente a MulVAL (hechos observados y refuerzo por evidencia) y la ruta como prueba;
+  - validación con la tabla v1/v2, la causa en el inventario, la corrección descartada y la cautela (referencia: 3 de 6);
+  - analítica: cuellos de botella exactos y los dos límites medidos de GDS;
+  - ML-3 con su tabla, el resultado negativo dicho sin rodeos y el bucle neurosimbólico (6 de 8);
+  - orquestación.
+- **Nuevo anexo «Detalle del Pilar B»:** las 8 reglas del inventario, la capa sintética, la tabla de reglas del razonador, las 8 transiciones del caso de estudio del bucle y la analítica y orquestación.
+- **Otros:** el diagrama de arquitectura marca ya como construidos el grafo y la inteligencia; tabla de servicios (Soufflé, Dagster, GDS); trabajo futuro (cobertura del razonador y más datos para el aprendizaje); bibliografía: Soufflé, Knuth 1977, FastRP, EPSS y Dagster.
+- Compila sin referencias ni citas sin resolver.

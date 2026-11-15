@@ -1,0 +1,181 @@
+\section{Pilar B: grafo de ataque razonado}
+\label{sec:pilarB}
+
+El Pilar~A dice qué ha pasado. El Pilar~B responde a lo que el analista pregunta después: \textbf{adónde
+puede llegar el adversario desde ahí, por qué camino y con qué justificación}. Para ello reúne en un
+grafo lo que se sabe de la red y de las amenazas, deriva sobre él las rutas de ataque con un motor
+lógico y deja que un modelo proponga técnicas que la lógica comprueba.
+
+\subsection{Grafo con procedencia}
+
+El grafo vive en Neo4j, y cada nodo y cada relación declara de dónde sale:
+\begin{itemize}
+    \item \textbf{Conocimiento}: ATT\&CK, los indicadores y los perfiles de ML-2
+    (Sección~\ref{sec:cti-impl}).
+    \item \textbf{Observado o inferido}: el inventario, extraído de la propia telemetría. Los equipos
+    y sus direcciones salen de las conexiones de Sysmon; los usuarios y sus sesiones, de los inicios
+    de sesión; quién es administrador y dónde, de la asignación de privilegios especiales; y las
+    campañas, del Pilar~A, enlazadas a sus equipos y a sus técnicas de ATT\&CK. Lo inferido sigue ocho
+    reglas escritas (Anexo~\ref{anx:pilarB}).
+    \item \textbf{Sintético}: lo que los eventos no traen. Son tres vulnerabilidades, cuatro activos
+    con su criticidad y la posición del adversario.
+    \item \textbf{Derivado}: lo que concluye el razonador.
+\end{itemize}
+
+La capa sintética es mínima y se rige por dos normas para no ser un decorado. Las cifras de cada
+vulnerabilidad son reales: el CVSS de NVD, la probabilidad de explotación EPSS \cite{epss} y el
+catálogo de vulnerabilidades explotadas de CISA. Y una vulnerabilidad de acceso remoto solo se asigna
+a un servicio que \textbf{se observó} en ese escenario.
+
+El inventario mostró que los dos días de APT29 son dos montajes distintos del laboratorio: mismos
+equipos y direcciones, pero otro dominio y otros usuarios. Cada día es, por tanto, un escenario
+propio, y eso permite repetir la disciplina de la Sección~\ref{sec:validacion-externa}: \textbf{las
+reglas se diseñan con el primer día y se validan con el segundo}.
+
+\subsection{Razonamiento en Datalog}
+
+Las rutas se derivan con Soufflé \cite{souffle}, siguiendo el planteamiento de MulVAL \cite{mulval}:
+hechos, reglas de interacción y estados alcanzables. Los estados son tres: el adversario ejecuta
+código en un equipo con cierto privilegio, tiene las credenciales de una cuenta o controla el dominio.
+Las doce reglas cubren el acceso inicial, la escalada local, el robo de credenciales, el movimiento
+lateral, la explotación remota y el control del dominio. Hay dos diferencias con MulVAL:
+\begin{itemize}
+    \item \textbf{Los hechos salen de lo observado}, no de un escáner ni de la configuración de los
+    cortafuegos. Una conexión observada prueba que el camino existe. Dentro de una misma subred se
+    supone que no hay filtrado, y esa suposición queda marcada en cada paso que la usa.
+    \item \textbf{Refuerzo por evidencia}: cada aplicación de una regla puede quedar confirmada por una
+    campaña del Pilar~A. Una escalada detectada confirma la regla de escalada en ese equipo, y un
+    movimiento lateral detectado, la regla correspondiente entre esos dos equipos. La ruta distingue
+    así lo que se ha visto de lo que solo es posible.
+\end{itemize}
+
+La salida es el grafo de derivación completo. Una regla necesita \emph{todas} sus precondiciones, y
+un estado se alcanza con \emph{cualquiera} de las reglas que lo concluyen. Una \textbf{ruta} es una
+prueba: el conjunto de aplicaciones de regla que lleva del adversario al activo con todas las
+precondiciones demostradas. Se elige con la generalización de Dijkstra a este tipo de grafos
+\cite{knuth1977}. Por activo se guardan la ruta más respaldada por evidencia y la más corta, cada una
+con su traza: regla, hechos, procedencia y evidencia de cada paso, y la huella de las reglas que la
+derivaron. Es lo que exige el requisito de trazabilidad.
+
+\medskip\noindent\textbf{Validación.} Con las reglas congeladas tras el primer día, el segundo dio un
+resultado a medias (Tabla~\ref{tab:pilarB-validacion}): no explicaban los dos movimientos laterales.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|c|r|r|c|}
+\hline
+\textbf{Escenario} & \textbf{Reglas} & \textbf{Aplicaciones} & \textbf{Confirmadas} & \textbf{Campañas explicadas} \\
+\hline
+Día 1 (diseño) & v1 & 32 & 7 & 4 de 4 \\
+Día 2 (validación) & v1 & 16 & 3 & \textbf{3 de 6} \\
+Día 1 & v2 & 33 & 7 & 4 de 4 \\
+Día 2 & v2 & 43 & 15 & 6 de 6 \\
+\hline
+\end{tabular}
+\caption{Reglas del razonador frente a las campañas detectadas. La v1 se diseñó solo con el día 1.}
+\label{tab:pilarB-validacion}
+\end{table}
+
+La causa no estaba en las reglas, sino en los hechos. El adversario usa una cuenta que trabajaba en
+el equipo desde antes de empezar la captura, y el inventario solo contaba los inicios de sesión
+registrados durante ella. La primera corrección que se pensó, deducir las credenciales de un inicio de
+sesión de red, cuadraba las cifras con la cuenta equivocada, y se descartó antes de implementarla. La
+segunda versión añade al inventario las sesiones abiertas antes de la captura (una cuenta que crea
+procesos sin haber iniciado sesión) y, al razonador, el volcado del directorio desde el controlador
+de dominio. Con ella, la ruta más respaldada del segundo día es la cadena real, \textbf{seis pasos y
+los seis confirmados}:
+\begin{enumerate}
+    \item acceso al primer puesto;
+    \item escalada;
+    \item robo de las credenciales de la cuenta con sesión abierta;
+    \item salto al controlador de dominio con esa cuenta;
+    \item volcado del directorio;
+    \item salto a un tercer equipo con la cuenta de administrador obtenida.
+\end{enumerate}
+Además de lo ocurrido, el razonador deriva lo posible: el control del dominio en tres pasos por una
+vulnerabilidad del controlador, marcado como no observado y apoyado en un dato sintético.
+
+La v2 se ajustó después de ver el segundo día, y no hay un tercer escenario donde validarla. \textbf{La
+cifra de referencia sobre cómo generalizan las reglas es el 3 de 6 de la v1.}
+
+\subsection{Analítica de grafos}
+
+Sobre la red observada, el controlador de dominio es el nodo más central los dos días, y el equipo de
+entrada, el segundo punto de paso. Más útil para el defensor es el grafo de derivación, que tiene 51 y
+63 nodos. Para cada estado se calcula de forma exacta qué activos dejan de ser alcanzables si se le
+impide al adversario, y el control del dominio resulta el principal cuello de botella.
+
+La analítica genérica de grafos (GDS) sirve aquí de contraste, con dos límites que se midieron. La
+centralidad de intermediación sobrevalora estados que tienen alternativas. Y el camino de menor coste,
+con pesos derivados del EPSS, \textbf{solo es un ataque válido en 5 de los 8 casos}: trata el grafo
+como uno corriente y da por alcanzable una regla a la que le falta una precondición. Por eso las rutas
+se extraen con la búsqueda de pruebas descrita.
+
+\subsection{Predicción de técnicas y bucle neurosimbólico (ML-3)}
+\label{sec:ml3}
+
+La red del corpus tiene cuatro equipos, y sobre ella no se puede entrenar nada. El aprendizaje se
+plantea donde sí hay datos, el grafo de ATT\&CK: 227 grupos y campañas con sus 4.704 relaciones de
+uso hacia 222 técnicas. \textbf{Tarea}: dadas las técnicas ya observadas de un actor, ordenar las
+demás por lo probable que es que también las use.
+
+\medskip\noindent\textbf{Protocolo}, fijado antes de entrenar. Se evalúa por ocultación de aristas: de
+cada actor se esconde el 30\,\% de sus técnicas y se mide si el sistema las recupera. El reparto en
+cinco bloques se hace por familias, un grupo junto con las campañas que se le atribuyen, porque
+comparten técnicas, y el actor evaluado nunca está en el entrenamiento. Se compara con tres líneas
+base: la popularidad de cada técnica, la coocurrencia entre técnicas y el voto de los actores más
+parecidos. Los modelos son los \textit{embeddings} estructurales FastRP \cite{fastrp} de GDS y un
+sistema que combina todas las puntuaciones con una regresión logística.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Sistema} & \textbf{Exh. a 10} & \textbf{MRR} & \textbf{MAP} & \textbf{AUC} \\
+\hline
+Popularidad & 0,382 & 0,610 & 0,319 & 0,863 \\
+Coocurrencia entre técnicas & 0,412 & 0,670 & 0,358 & 0,872 \\
+\textbf{Actores más parecidos} & 0,415 & \textbf{0,691} & 0,372 & 0,864 \\
+FastRP & 0,336 & 0,598 & 0,287 & 0,830 \\
+Combinado & 0,424 & 0,679 & 0,372 & 0,878 \\
+\hline
+\end{tabular}
+\caption{Predicción de técnicas sobre ATT\&CK (202 actores, validación cruzada por familia).}
+\label{tab:ml3}
+\end{table}
+
+\textbf{El resultado es negativo para los modelos aprendidos.} FastRP queda por debajo incluso de la
+popularidad, y el sistema combinado no supera a la mejor línea base ($-0{,}012$ de MRR, con un
+intervalo de [$-0{,}024$, $+0{,}001$]). Mirar lo observado sí aporta: los actores más parecidos
+mejoran a la popularidad en $+0{,}081$ [$+0{,}048$, $+0{,}113$]. Pero la popularidad sola ya alcanza
+un AUC de 0,86, porque unas pocas técnicas genéricas las usa casi todo el mundo. Es coherente con el
+resultado negativo de la Sección~\ref{sec:ml2} sobre el parecido entre campañas y actores. Por la
+regla fijada de antemano, el sistema adoptado es el de los actores más parecidos.
+
+\medskip\noindent\textbf{Bucle neurosimbólico.} Tras cada campaña detectada, el modelo propone
+técnicas, y el razonador da los pasos \emph{factibles en ese momento}: las reglas aún no confirmadas
+cuyas precondiciones ya se cumplen. Solo se presenta una técnica si alguna regla factible la realiza,
+y se indica en qué equipo o con qué cuenta. Nada llega al analista sin su derivación. Recorriendo los
+dos escenarios en el orden en que se detectaron sus campañas (ocho transiciones, un caso de estudio):
+\begin{itemize}
+    \item \textbf{El paso siguiente real estaba entre los factibles en 6 de 8 transiciones.} Las otras
+    dos son repeticiones que no cambian el estado del adversario.
+    \item El modelo, solo, predice mal ese paso: cuando la técnica era nueva la tenía en los puestos
+    43, 18 y 151 de 222. Tras la verificación queda en los puestos 2, 2 y 4, pero entre tres o cuatro
+    opciones factibles.
+    \item De las diez primeras propuestas del modelo, casi nueve no corresponden a ninguna regla.
+    Son técnicas de descubrimiento o de recolección, que el razonador no modela.
+\end{itemize}
+El bucle funciona y cumple su garantía, pero \textbf{en este corpus el valor lo aporta la parte
+simbólica}: es el razonador quien acota de 222 técnicas a un puñado de pasos situados en la red. La
+parte aprendida contribuye poco con los datos disponibles, y así se informa.
+
+\subsection{Orquestación}
+
+El ciclo completo (inventario, capa sintética, hechos, rutas y analítica) se reconstruye para un
+escenario con una sola orden y en segundos. Dagster lo envuelve sin añadir lógica: un sensor lo
+relanza cuando el Pilar~A deja campañas nuevas, y una tarea diaria marca los indicadores caducados
+según su tipo. Esta última es la idea tomada de OpenCTI en la Sección~\ref{sec:cti-impl}, y a la
+fecha de la medida afecta a 29.810 de los 135.737 indicadores.

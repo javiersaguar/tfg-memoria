@@ -1,0 +1,116 @@
+\chapter{Detalle del Pilar B}
+\label{anx:pilarB}
+
+\section{Reglas de inferencia del inventario}
+
+Lo que el grafo marca como inferido sale de lo observado con estas reglas, todas deterministas:
+\begin{enumerate}
+    \item \textbf{Dirección de un equipo}: la IPv4 que más usa como origen en las conexiones que inicia.
+    \item \textbf{Equipos no monitorizados}: cualquier otra dirección privada que aparezca en una
+    conexión. Las públicas (79 el primer día y 145 el segundo) se agrupan en un único nodo.
+    \item \textbf{Zona}: la subred /24 de la dirección si es interna; externa o Internet si no.
+    \item \textbf{Servicio}: un puerto de destino no efímero al que alguien se conectó.
+    \item \textbf{Papel}: controlador de dominio si atiende Kerberos y LDAP.
+    \item \textbf{Administrador}: una asignación de privilegios especiales que incluye el de depuración.
+    \item \textbf{Usuarios}: solo cuentas con identificador de dominio o local, sin las de equipo.
+    \item \textbf{Sesión previa a la captura}: una cuenta que crea procesos en un equipo sin ningún
+    inicio de sesión suyo en la captura, o más de dos minutos antes del primero. Los dos minutos cubren
+    la diferencia entre los relojes de las dos fuentes, de hasta 30 segundos. No se aplica cuando los
+    procesos empiezan a la vez que un inicio de sesión de red, que es un salto lateral.
+\end{enumerate}
+Cada escenario queda con unos 40 nodos y 100 relaciones de inventario: cuatro equipos monitorizados en
+dos subredes, un quinto sin monitorizar, la infraestructura del adversario, los usuarios con sus
+sesiones y privilegios, y las campañas.
+
+\section{Capa sintética}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|l|c|c|l|}
+\hline
+\textbf{Vulnerabilidad} & \textbf{Dónde} & \textbf{CVSS} & \textbf{EPSS} & \textbf{Efecto} \\
+\hline
+CVE-2020-1472 (Zerologon) & Controlador de dominio, RPC & 10,0 & 0,994 & Control del dominio \\
+CVE-2020-0796 (SMBGhost) & Un puesto, SMB (solo el día 1) & 10,0 & 0,998 & Ejecución como SYSTEM \\
+CVE-2020-0787 (BITS) & Un puesto, local & 7,8 & 0,425 & De usuario a SYSTEM \\
+\hline
+\end{tabular}
+\caption{Vulnerabilidades de la capa sintética. Las cifras son las publicadas por NVD y FIRST el
+15 de noviembre de 2026; las tres figuran en el catálogo de vulnerabilidades explotadas de CISA.}
+\end{table}
+
+SMBGhost se omite el segundo día porque ese servicio no se observó. Los activos son el directorio del
+dominio (criticidad 10) y los documentos de usuario de cada puesto (5). El adversario se sitúa en la
+infraestructura de mando y control del plan de emulación.
+
+\section{Reglas del razonador}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|p{6.6cm}|l|l|}
+\hline
+\textbf{Regla} & \textbf{Condición} & \textbf{Concluye} & \textbf{Técnica} \\
+\hline
+Acceso inicial & Sesión interactiva y salida al exterior & Ejecución (usuario) & T1204 \\
+Escalada por vulnerabilidad & Ejecución y vulnerabilidad local & Ejecución (admin.) & T1068 \\
+Escalada por sesión & Ejecución y sesión de un administrador & Ejecución (admin.) & T1548 \\
+Robo de credenciales & Administrador y sesión de la cuenta & Credenciales & T1003 \\
+Lateral con credenciales & Credenciales, camino de red y administrador en el destino & Ejecución (admin.) & T1021 \\
+Lateral por RDP & Credenciales y RDP previo de la cuenta & Ejecución (usuario) & T1021 \\
+Explotación remota & Camino de red y vulnerabilidad remota & Ejecución (admin.) & T1210 \\
+Dominio por vulnerabilidad & Camino de red al controlador vulnerable & Dominio & T1210 \\
+Dominio por credenciales & Credenciales de la cuenta integrada & Dominio & T1078 \\
+Dominio por controlador & Administrador en el controlador & Dominio & --- \\
+Propagación del dominio & Dominio & Ejecución (admin.) & T1021 \\
+Volcado del directorio (v2) & Administrador en el controlador & Credenciales & T1003 \\
+\hline
+\end{tabular}
+\caption{Reglas de interacción. La duodécima de la v1 es trivial: quien ejecuta como administrador
+también lo hace como usuario.}
+\end{table}
+
+El acceso inicial es una hipótesis: cualquier puesto con una sesión interactiva y salida al exterior
+puede recibir un señuelo. Se confirma solo en el equipo que contacta primero con la infraestructura
+del adversario, porque esa conexión es la consecuencia del compromiso y no su condición. El primer día,
+ese equipo contacta 19 minutos antes que el segundo. Las reglas se prueban con 17 casos mínimos que
+ejecutan Soufflé, y la v2 hereda y vuelve a pasar los de la v1.
+
+\section{Caso de estudio del bucle}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|l|l|c|c|}
+\hline
+\textbf{Día} & \textbf{Tras detectar} & \textbf{Vino después} & \textbf{Factible} & \textbf{Puesto} \\
+\hline
+1 & Escalada & Robo de credenciales & Sí & 43 $\rightarrow$ 2 \\
+1 & Robo de credenciales & Movimiento lateral & Sí & 18 $\rightarrow$ 2 \\
+1 & Movimiento lateral & Robo de credenciales (destino) & No & --- \\
+2 & Movimiento lateral & Escalada & Sí & 151 $\rightarrow$ 4 \\
+2 & Escalada & Robo de credenciales & Sí & --- \\
+2 & Robo de credenciales & Robo de credenciales (controlador) & Sí & --- \\
+2 & Robo de credenciales & Robo de credenciales (repetido) & No & --- \\
+2 & Robo de credenciales & Movimiento lateral & Sí & --- \\
+\hline
+\end{tabular}
+\caption{Transiciones del caso de estudio. «Factible»: el paso real estaba entre los que el razonador
+daba por posibles. «Puesto»: el de la técnica en la lista del modelo y, tras la flecha, entre las
+verificadas; solo cuando la técnica era nueva.}
+\end{table}
+
+El modelo se entrenó sin APT29 ni sus campañas. Frente a las técnicas del plan de emulación aún no
+observadas, 5,2 de sus diez primeras propuestas acertaban de media; con la popularidad, 6,0. Los dos
+pasos no factibles son robos de credenciales de una cuenta que el adversario ya tenía: no cambian su
+estado, y el razonador no los cuenta como avance.
+
+\section{Analítica y orquestación}
+
+Los pesos del camino de menor coste son una heurística declarada: 0 para un paso confirmado, el
+logaritmo negativo del EPSS para uno que explota una vulnerabilidad y 1 para el resto. No se calculan
+comunidades, porque con cuatro equipos no aportan nada. El orquestador es Dagster \cite{dagster}, con
+cinco activos por escenario y el de caducidad de indicadores. Su imagen incluye Soufflé, de modo que el
+razonador se ejecuta dentro del mismo contenedor, sin acceso al gestor de contenedores ni a los
+secretos del proyecto.

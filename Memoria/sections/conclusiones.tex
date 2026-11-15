@@ -27,6 +27,12 @@ identificadas hasta ahora se recogen a continuación.
     explotación de un servicio y la inyección de código bloqueada por el antivirus. Una regla
     propia, por ejemplo para el reconocimiento ejecutado como SYSTEM desde una aplicación de
     usuario, cerraría el primero.
+    \item \textbf{Más cobertura del razonador y más datos para el aprendizaje sobre el grafo.} El
+    razonador modela el acceso, la escalada, las credenciales y el movimiento lateral, pero no el
+    descubrimiento ni la recolección, y eso limita lo que el bucle neurosimbólico puede verificar. Los
+    modelos de grafo no superaron a los vecinos más próximos con 227 actores: una red neuronal de
+    grafos solo tendría sentido con más escenarios y con las secuencias de técnicas, no solo con sus
+    conjuntos.
     \item \textbf{Señuelos.} Desplegar credenciales y recursos señuelo en la red real, con una
     tasa de falsos positivos casi nula. Una credencial señuelo empleada tras un volcado de LSASS
     reforzaría el patrón de robo de credenciales. Los señuelos expuestos a Internet muestran

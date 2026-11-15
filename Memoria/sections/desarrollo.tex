@@ -96,8 +96,8 @@ Sobre esa estructura se articulan los tres pilares que constituyen la aportació
   \node[hecho,right=of norm] (sigma) {Reglas Sigma\\y anomalías};
   \node[hecho,right=of sigma] (cep) {CEP en Flink\\(Pilar A)};
   \node[hecho,below=9mm of norm] (ch) {Almacén analítico\\(ClickHouse)};
-  \node[futuro,below=9mm of cep] (grafo) {Grafo de ataque\\y Datalog (Pilar B)};
-  \node[futuro,left=of grafo] (cti) {Inteligencia\\(ATT\&CK, STIX)};
+  \node[hecho,below=9mm of cep] (grafo) {Grafo de ataque\\y Datalog (Pilar B)};
+  \node[hecho,left=of grafo] (cti) {Inteligencia\\(ATT\&CK, STIX)};
   \node[futuro,below=9mm of grafo] (prio) {Priorización\\explicable (Pilar C)};
   \node[futuro,left=of prio] (api) {API y portal};
   \draw[flecha] (datos) -- node[above,topic]{raw} (norm);
@@ -779,10 +779,7 @@ independiente del Pilar~A (Sección~\ref{sec:validacion-externa}).
 
 \input{sections/cti}
 
-% (oculta hasta F4-F6) \section{Pilar B: grafo de ataque y razonamiento}
-% TODO (F5): modelo de datos del grafo; poblado del inventario y las vulnerabilidades;
-% analítica de grafos para criticidad y caminos; reglas de interacción en Datalog; exportación
-% de hechos y reimportación de las rutas derivadas; trazabilidad de la derivación.
+\input{sections/pilarB}
 
 % (oculta hasta F4-F6) \section{Pilar C: priorización explicable y servicios}
 % TODO (F6): modelo de puntuación y justificación de los pesos; análisis de sensibilidad;
