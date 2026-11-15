@@ -1882,3 +1882,15 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Mejoras candidatas (v2, a medir aparte):** credenciales por inicio de sesión de red desde un equipo comprometido, y credenciales de todo el dominio al administrar el controlador (DCSync). Cautela: solo hay dos escenarios.
 - **Siguiente:** decidir con Javier la v2 de las reglas; después F5.2 (analítica con GDS) y Dagster.
 - **Archivos tocados:** `graph/datalog/{attack.dl,exportar.py,razonar.py,test_reglas.py}`, `graph/{cargar.py,model.md}`, `graph/seed/{apt29.json,construir.py,test_construir.py}`, `docs/ROADMAP.md`.
+
+### 2026-11-15 (4) — F5.3: v2 de las reglas; la causa del día 2 estaba en el inventario
+- **Con qué/quién:** Javier (dio paso a continuar con la v2 propuesta); Claude Code (diagnóstico, código, mediciones y esta entrada).
+- **Diagnóstico corregido.** La regla que se había propuesto («inicio de sesión de red desde un equipo comprometido ⇒ credenciales») se descartó antes de implementarla: habría explicado el salto a NEWYORK con kmalone, que entra 15 min después del salto, hecho como mscott. Mirando los procesos, mscott trabaja en UTICA y SCRANTON desde el primer minuto de la captura, sin inicio de sesión registrado: **ya tenía la sesión abierta**. El fallo estaba en los hechos, no en las reglas.
+- **Regla 8 del inventario:** sesión previa a la captura (procesos de una cuenta sin inicio de sesión suyo, o más de 2 min antes del primero). Relación `HAS_SESSION`, inferida. No se dispara cuando los procesos empiezan con un inicio de sesión de red, que es el salto lateral.
+- **v2 de las reglas** (`attack_v2.dl`): incluye la v1 sin tocarla; las sesiones previas cuentan en R1, R3 y R4; y R12, el volcado del directorio desde el controlador (DCSync).
+- **Resultados:** la v1 no cambia (4 de 4 y 3 de 6). La v2 da 4 de 4 el día 1 y **6 de 6 el día 2**, con la cadena real completa: 6 pasos, los 6 confirmados, y las cuentas correctas (mscott hacia NEWYORK, kmalone hacia SCRANTON).
+- **Cautela declarada:** la v2 se ajustó tras ver el día 2 y no hay tercer escenario. La referencia de generalización es el 3 de 6 de la v1. La v2 es la versión actual del grafo (`rules_version: v2`).
+- **Tests:** 51 en `graph/`; la clase de la v2 hereda los de la v1.
+- **Lección:** antes de añadir una regla que explique un resultado, comprobar que lo explica por la razón correcta. Aquí la primera idea cuadraba las cifras con la cuenta equivocada.
+- **Siguiente:** F5.2 (analítica con GDS) y Dagster (F5.5); después ML-3.
+- **Archivos tocados:** `graph/datalog/{attack_v2.dl,exportar.py,razonar.py,test_reglas.py}`, `graph/inventory/{construir.py,extraer.py,test_construir.py}`, `graph/{cargar.py,model.md}`, `infra/docker-compose.yml`, `docs/ROADMAP.md`.
