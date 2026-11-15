@@ -1870,3 +1870,15 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
   - validar en el día 2 sin tocar las reglas;
   - tests de las reglas, extracción de rutas e importación a Neo4j como `(:AttackPath)`.
 - **Archivos tocados:** `graph/{cargar.py,model.md,seed/*,datalog/*}`, `graph/inventory/extraer.py`, `infra/{docker-compose.yml,souffle/Dockerfile}`, `docs/ROADMAP.md`.
+
+### 2026-11-15 (3) — F5.3: rutas de ataque con traza, tests de las reglas y validación en el día 2
+- **Con qué/quién:** Javier (pidió seguir con el siguiente paso); Claude Code (diseño, código, validación y esta entrada).
+- **Acceso inicial corregido con el orden temporal.** La conexión con el servidor del adversario es consecuencia del compromiso, no condición. La regla queda como hipótesis (sesión interactiva y salida al exterior) y se confirma solo en el equipo que contacta primero. Los números de Soufflé son de 32 bits: el tiempo se exporta en segundos desde el inicio del escenario.
+- **Rutas** (`graph/datalog/razonar.py`): lanza Soufflé, lee el grafo Y/O (`app`, `pre`, `confirmed`) y elige por activo la mejor prueba con dos criterios (más respaldada por evidencia y más corta). Cada ruta guarda la traza completa y el SHA-256 de las reglas. Entran en Neo4j como `(:AttackPath)`, capa `derivada`.
+- **Tests** (`graph/datalog/test_reglas.py`): 12 de reglas con Soufflé sobre hechos mínimos y 5 de la búsqueda de pruebas. Con los del inventario y la capa sintética, 35 en `graph/`.
+- **Validación, con las reglas congeladas (`979d765d21a0`):**
+  - día 1 (diseño): 4 de 4 campañas explicadas; la ruta más respaldada a NASHUA es la cadena real, 4 pasos confirmados;
+  - **día 2 (validación): 3 de 6.** Quedan sin explicar los dos movimientos laterales y el robo de credenciales en NEWYORK. Causa: las cuentas que usa el adversario (mscott, kmalone) solo tienen sesiones de red en los eventos, y la regla de robo de credenciales pide una sesión interactiva.
+- **Mejoras candidatas (v2, a medir aparte):** credenciales por inicio de sesión de red desde un equipo comprometido, y credenciales de todo el dominio al administrar el controlador (DCSync). Cautela: solo hay dos escenarios.
+- **Siguiente:** decidir con Javier la v2 de las reglas; después F5.2 (analítica con GDS) y Dagster.
+- **Archivos tocados:** `graph/datalog/{attack.dl,exportar.py,razonar.py,test_reglas.py}`, `graph/{cargar.py,model.md}`, `graph/seed/{apt29.json,construir.py,test_construir.py}`, `docs/ROADMAP.md`.
