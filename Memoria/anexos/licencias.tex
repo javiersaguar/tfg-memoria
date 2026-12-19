@@ -1,4 +1,4 @@
-\chapter{Licencias de componentes y datos}
+\chapter{Licencias}
 \label{anx:licencias}
 
 \begin{table}[H]
@@ -15,6 +15,8 @@ MITRE ATT\&CK v19.2 & Términos de uso de MITRE & Catálogo de técnicas y refer
 ThreatFox (abuse.ch) & Uso gratuito (\textit{fair use}) & Feed de indicadores \\
 AnnoCTR & CC BY-SA 4.0 & Entrenamiento y evaluación de ML-2 \\
 Informes de Microsoft Security Blog & Derechos de Microsoft (copia local) & Evaluación de ML-2 sobre APT29 \\
+AIT Alert Data Set & CC BY 4.0 & Evaluación del orden de las alertas \\
+Alertas Sigma de Uetz et al. & Sin declarar (copia local) & Exploración del orden en Windows \\
 Reglas Sigma (SigmaHQ) & Detection Rule License 1.1 & Reglas de detección \\
 Esquema OCSF & Apache 2.0 & Esquema canónico \\
 \hline
@@ -38,12 +40,12 @@ OpenCTI & Apache 2.0 & Comparativa de plataformas CTI \\
 PyTorch & BSD de 3 cláusulas & Afinado de modelos \\
 Transformers (Hugging Face) & Apache 2.0 & Afinado de modelos \\
 SecureBERT 2.0 y ModernBERT-base & Apache 2.0 & Extracción de técnicas (ML-2) \\
-\hline
-\multicolumn{3}{|l|}{\textit{Componentes previstos}} \\
-\hline
 Dagster & Apache 2.0 & Orquestación \\
 Soufflé & UPL 1.0 & Razonamiento Datalog \\
 FastAPI & MIT & API \\
+\hline
+\multicolumn{3}{|l|}{\textit{Componentes previstos}} \\
+\hline
 SHAP & MIT & Explicación de la puntuación \\
 MinIO & AGPL 3.0 & Almacén de modelos \\
 Kubernetes & Apache 2.0 & Despliegue \\
@@ -55,6 +57,8 @@ CALDERA & Apache 2.0 & Simulación de campañas \\
 \end{table}
 
 Ninguna de estas licencias impone coste ni impide el uso académico. Los informes de Microsoft
-no se redistribuyen: solo se usan copias locales y se citan fragmentos breves. Las licencias de tipo
+no se redistribuyen: solo se usan copias locales y se citan fragmentos breves. Tampoco se redistribuyen las
+alertas Sigma publicadas con el artículo de Uetz et al. \cite{uetz2026}, cuyo repositorio no declara
+licencia. Las licencias de tipo
 \textit{copyleft} (GPL y AGPL) solo obligarían a publicar el código fuente si se
 distribuyera una versión modificada del componente, lo que no ocurre en este trabajo.

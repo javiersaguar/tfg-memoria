@@ -27,6 +27,9 @@ identificadas hasta ahora se recogen a continuación.
     explotación de un servicio y la inyección de código bloqueada por el antivirus. Una regla
     propia, por ejemplo para el reconocimiento ejecutado como SYSTEM desde una aplicación de
     usuario, cerraría el primero.
+    \item \textbf{Validación en Windows del orden de las alertas.} La variedad de reglas ordena mejor que la
+    severidad en Linux, pero el conjunto de Windows elegido no tenía casos suficientes para comprobarlo por
+    filas. Hace falta otro, con varios ataques y actividad normal de fondo.
     \item \textbf{Más cobertura del razonador y más datos para el aprendizaje sobre el grafo.} El
     razonador modela el acceso, la escalada, las credenciales y el movimiento lateral, pero no el
     descubrimiento ni la recolección, y eso limita lo que el bucle neurosimbólico puede verificar. Los

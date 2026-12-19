@@ -2109,3 +2109,13 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **No se ha tocado** la puntuación de incidentes, el portal ni la memoria.
 - **Siguiente:** paso 5d, la lista en el portal, o el paso 6, la memoria. Lo elige Javier.
 - **Archivos tocados:** `infra/clickhouse/init/06_alert_rows.sql`, `scoring/{cargar_alertas,test_cargar_alertas,exploracion}.py`, `api/{main,datos,modelos,test_api}.py`, `scoring/{model,mejoras}.md`, `docs/ROADMAP.md`.
+
+### 2026-12-20 (6) — Mejora de F6, paso 6: el orden de las alertas en la memoria
+- **Con qué/quién:** Javier (aprobó el paso); Claude Code (redacción, compilación y esta entrada).
+- **Hecho:** sección «Orden de las alertas» en el Pilar C y Anexo J con el detalle. Se actualizan el estado del arte, los resultados, el trabajo futuro, el glosario y las licencias.
+- **Qué dice:** la variedad ordena mejor que la severidad en Linux (0,92 frente a 0,61, siete de siete). Windows queda sin validar por filas: la prueba se paró con 3 casos de 6. Lo demás va marcado como exploratorio.
+- **Citas nuevas:** Uetz et al. (prepublicación), AIT Alert Data Set, DEDALE y Wilcoxon, con los datos comprobados en arXiv y Crossref.
+- **Corregido de paso:** Dagster, Soufflé y FastAPI figuraban como previstos en las licencias y ya están en uso. Cuatro cifras de la tabla del protocolo estaban redondeadas dos veces; la decisión no cambia.
+- **Comprobado:** compila sin citas ni referencias rotas, 111 páginas, y las páginas nuevas se han revisado a la vista.
+- **Siguiente:** lo elige Javier: revisar el texto, decidir NASHUA o proponer F7.
+- **Archivos tocados:** `Memoria/sections/{pilarC,estadoarte,resultados,conclusiones,glosario}.tex`, `Memoria/anexos/{orden_alertas,licencias}.tex`, `Memoria/{main.tex,ref.bib}`; en el código, `scoring/{mejoras,protocolo-ataque-normal}.md`.

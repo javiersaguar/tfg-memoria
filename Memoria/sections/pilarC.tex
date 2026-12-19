@@ -100,7 +100,7 @@ Cinco límites acotan estas cifras:
     \item Con 15 campañas falsas, solo se podría demostrar una diferencia grande.
     \item Diez de esas 15 son ataques reales leídos con el patrón equivocado, y solo cinco son ruido. La
     prueba mide sobre todo la confusión entre patrones, no si el ataque queda por encima de la
-    actividad normal.
+    actividad normal. Esto último se mide, alerta a alerta, en la Sección~\ref{sec:pilarC-alertas}.
     \item Distinguir lo real de lo falso es solo una parte de priorizar. La otra, ordenar las reales por
     su gravedad, no se ha medido: no hay una gravedad de referencia independiente de los factores.
     \item Las diez campañas con grafo son todas reales y pertenecen a dos ataques. Los factores de
@@ -108,10 +108,82 @@ Cinco límites acotan estas cifras:
     \item La revisión manual la hizo el autor, como en el Pilar~A.
 \end{itemize}
 
+\subsection{Orden de las alertas}
+\label{sec:pilarC-alertas}
+
+La prueba anterior compara campañas entre sí, y entre ellas no hay actividad normal. Para el analista
+importa además otra pregunta: entre todas las alertas, \textbf{¿quedan las de ataque por encima de las
+normales?} Se comparó la severidad de la regla con una señal publicada, la \textbf{variedad}
+\cite{uetz2026}: cuántas reglas distintas saltan en el mismo equipo alrededor de la alerta. Un ataque
+suele disparar varias reglas seguidas, y una falsa alarma tiende a repetir la misma. Para una alerta $a$
+del equipo $h$,
+\[
+V(a)=\sum_{r\,\in\,R_h}\max\!\left(0,\;1-\frac{d_r(a)}{30\ \text{min}}\right),
+\]
+donde $R_h$ son las reglas que saltan en $h$ y $d_r(a)$, el tiempo hasta la alerta más cercana de la
+regla $r$. El plazo es el del artículo y no se ha ajustado.
+
+\medskip\noindent\textbf{Protocolo}, fijado antes de calcular ninguna señal en los datos que deciden. Son
+siete escenarios de AIT Alert Data Set \cite{aitads}, con alertas de Wazuh sobre equipos Linux y una
+etiqueta en cada alerta. La medida es el AUC en el que todas las reglas pesan lo mismo, para que un
+escaneo masivo no decida por las demás. La variedad se adopta si gana a la severidad con $p<0{,}05$ en la
+prueba de Wilcoxon \cite{wilcoxon1945} y mejora al menos 0,05 de media.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|l|c|c|l|}
+\hline
+\textbf{Datos} & \textbf{Unidad} & \textbf{Severidad} & \textbf{Variedad} & \textbf{Valor de la prueba} \\
+\hline
+\textbf{AIT (Linux), siete escenarios} & \textbf{Alerta} & \textbf{0,61} & \textbf{0,92} & \textbf{Decide} \\
+AIT, sin igualar las reglas & Alerta & 0,994 & 0,999 & Informativo \\
+AIT (Linux), siete escenarios & Fila & 0,62 & 0,97 & Exploratorio \\
+DEDALE (Windows) & Fila & 0,63 & 0,95 & Exploratorio \\
+\hline
+\end{tabular}
+\caption{AUC de ataque frente a actividad normal. En AIT, media de los siete escenarios. Una fila agrupa
+las repeticiones de una regla en un equipo.}
+\label{tab:pilarC-alertas}
+\end{table}
+
+\textbf{La variedad cumple el criterio: gana en los siete escenarios} ($p=0{,}016$) y mejora 0,31 de media.
+La ventaja está en las reglas que saltan pocas veces: sin igualarlas, el escaneo masivo domina la cuenta y
+las dos señales ordenan casi perfecto.
+
+\medskip\noindent\textbf{Dónde se usa.} Solo para ordenar alertas. Como factor de las campañas no aporta
+nada, porque los patrones ya exigen varias reglas distintas y casi todas tendrían el valor máximo: el AUC de la
+Tabla~\ref{tab:pilarC-validacion} bajaría de 0,68 a 0,65. La puntuación de los incidentes no cambia.
+
+\medskip\noindent\textbf{Repeticiones en una fila.} La variedad falla ante un ataque largo y monótono, como
+la exfiltración por DNS de dos de los escenarios, que repite la misma alerta durante días. Por eso las
+alertas de la misma regla y el mismo equipo, sin huecos de más de una hora, se agrupan en una
+\textbf{fila}, que toma el momento de mayor variedad. Las 6.927 alertas del corpus propio quedan en 1.040
+filas.
+
+\medskip\noindent\textbf{Windows queda sin validar.} Para comprobarlo por filas se fijó otro protocolo
+sobre DEDALE \cite{dedale}, con un mínimo de seis casos, uno por equipo y día de ataque. Solo tres días
+dejaron alertas, así que \textbf{se paró sin medir}. La comparación de la Tabla~\ref{tab:pilarC-alertas} se hizo
+después, como exploración. El detalle está en el Anexo~\ref{anx:orden}.
+
+Cuatro límites acotan este resultado:
+\begin{itemize}
+    \item Los siete escenarios comparten entorno y plan de ataque, así que la confianza de la prueba es
+    algo optimista. Además, sus usuarios están simulados.
+    \item En Windows y con reglas Sigma solo hay cifras publicadas por alerta (0,92 frente a 0,53 en DEDALE
+    \cite{uetz2026}) y la exploración por filas.
+    \item La variedad mira 30 minutos hacia delante. En directo solo se conoce el pasado, y en DEDALE baja de
+    0,95 a 0,91.
+    \item Señala qué equipo y qué momento mirar primero, pero dentro de un equipo casi empata. Ahí ayuda más la
+    severidad, y por eso la lista ofrece los dos órdenes.
+\end{itemize}
+
 \subsection{Interfaz de consulta}
 
 Las puntuaciones se guardan en el almacén analítico, y una API de solo lectura (FastAPI
 \cite{fastapi}) las sirve con su contrato OpenAPI: la lista de incidentes, la ficha con su desglose, la
-ruta de ataque de los que tienen grafo, un resumen general y el estado del servicio. Un servicio caído
-se comunica como tal, y no como una lista vacía. La conexión con el portal corresponde a la fase de
+ruta de ataque de los que tienen grafo, la lista de alertas agrupadas en filas, un resumen general y el
+estado del servicio. La lista de alertas se ordena por variedad o por severidad, y cada fila trae las reglas
+que saltaron alrededor, que son las que explican su puesto. Un servicio caído se comunica como tal, y no como
+una lista vacía. La conexión con el portal corresponde a la fase de
 integración.

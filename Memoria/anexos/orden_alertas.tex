@@ -1,0 +1,101 @@
+\chapter{Orden de las alertas}
+\label{anx:orden}
+
+Este anexo amplía la Sección~\ref{sec:pilarC-alertas}. El código se escribió desde cero a partir de la
+descripción del artículo \cite{uetz2026}, y antes de medir se comprobó que reproduce sus cifras: las seis
+de AIT con una diferencia máxima de 0,005 y las nueve de Windows con una de 0,006.
+
+\section{Siete escenarios de AIT}
+
+Decide la etiqueta que los autores publican para cada alerta, y no el horario del ataque, que contaría como
+maliciosa cualquier alerta normal de esas horas. El octavo escenario no decide, porque es el que usó el
+artículo. La \textbf{acumulación} es la otra señal publicada que se comparó: cuántas alertas del equipo hay a
+menos de 30 segundos. El protocolo solo permitía probarla si antes se adoptaba la variedad.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|r|r|c|c|c|}
+\hline
+\textbf{Escenario} & \textbf{Alertas} & \textbf{De ataque} & \textbf{Severidad} & \textbf{Variedad} & \textbf{Acumulación} \\
+\hline
+\texttt{fox} & 440.355 & 410.608 & 0,63 & 0,94 & 0,95 \\
+\texttt{harrison} & 448.959 & 415.409 & 0,48 & 0,87 & 0,79 \\
+\texttt{santos} & 38.289 & 7.739 & 0,63 & 0,78 & 0,79 \\
+\texttt{shaw} & 35.139 & 5.198 & 0,58 & 0,93 & 0,90 \\
+\texttt{wardbeck} & 39.184 & 5.222 & 0,76 & 0,99 & 0,92 \\
+\texttt{wheeler} & 466.636 & 419.295 & 0,51 & 0,95 & 0,81 \\
+\texttt{wilson} & 495.227 & 426.914 & 0,67 & 0,99 & 0,91 \\
+\hline
+\textbf{Media} & & & \textbf{0,61} & \textbf{0,92} & \textbf{0,87} \\
+\hline
+\end{tabular}
+\caption{AUC por alerta con todas las reglas con el mismo peso, en las alertas de equipo de cada escenario.}
+\label{tab:orden-ait}
+\end{table}
+
+Otras comprobaciones, que no deciden:
+\begin{itemize}
+    \item \textbf{Solo en el equipo atacado}, la variedad también gana en los siete: 0,89 frente a 0,69 de
+    media, aunque cada uno tiene entre 9 y 172 alertas normales.
+    \item \textbf{Sin una regla cualquiera}, la ventaja se mantiene; la menor es de 0,09, en \texttt{santos}.
+    \item \textbf{Las tres señales juntas}, con los pesos publicados, dan 0,87: menos que la variedad sola.
+    \item \textbf{Sin los escaneos} quedan entre 9 y 13 alertas de ataque por escenario, de la escalada de
+    privilegios. La variedad da 0,87; la acumulación, 0,56, y la severidad, 0,25. Es un análisis posterior.
+\end{itemize}
+
+\section{Filas}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|l|X|}
+\hline
+\textbf{Elemento} & \textbf{Definición} \\
+\hline
+Fila & Alertas de la misma regla en el mismo equipo, sin huecos de más de una hora \\
+Variedad & La mayor de sus alertas \\
+De ataque & Si lo es al menos una de sus alertas \\
+\hline
+\end{tabularx}
+\caption{Definición de fila. Dos alertas separadas por más de una hora no comparten nada de lo que mira la
+variedad.}
+\end{table}
+
+La idea se probó con los mismos escenarios de AIT que habían mostrado el fallo, de modo que sus cifras son
+exploratorias. De media, 280.541 alertas pasan a 218 filas, y las 47.183 de la exfiltración de
+\texttt{harrison}, a dos, una de ellas entre las primeras de su lista. Se descartaron dos variantes:
+\begin{itemize}
+    \item \textbf{Quedarse con el mejor puesto de las dos señales.} En AIT, con las alertas de equipo y de red
+    juntas, sube de 0,95 a 0,98, pero en la máquina virtual del laboratorio baja de 1,00 a 0,80.
+    \item \textbf{Redondear la variedad y desempatar por severidad.} En AIT baja de 0,97 a 0,90.
+\end{itemize}
+
+\section{DEDALE: una prueba parada}
+
+El protocolo exigía seis casos, porque con menos la prueba de Wilcoxon no puede bajar de 0,05. El
+calendario del ataque hacía esperar 14, pero la mayoría de sus días son de un programa que solo espera órdenes
+y no hace saltar ninguna regla. Hubo tres, con 43, 7 y 1 alertas de ataque. El mínimo no se rebajó. Los datos de
+la Tabla~\ref{tab:orden-dedale} son de una sola campaña y no validan ningún orden.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|r|r|}
+\hline
+\textbf{Medida, por filas} & \textbf{Severidad} & \textbf{Variedad} \\
+\hline
+AUC con todas las filas & 0,63 & 0,95 \\
+Alertas de ataque en el 10\,\% más alto, de 51 & 7,7 & 50 \\
+Puesto del primer ataque, primer día (66 filas) & 13,4 & 1 \\
+Puesto del primer ataque, segundo día (73 filas) & 1 & 1 \\
+Puesto del primer ataque, tercer día (61 filas) & 31 & 31 \\
+\hline
+\end{tabular}
+\caption{Exploración en DEDALE: 1.819 alertas en 1.373 filas. Los empates se resuelven con su valor esperado.}
+\label{tab:orden-dedale}
+\end{table}
+
+Agrupar no esconde ninguna de las 51 alertas en una fila de mayoría normal. Ninguno de los dos órdenes ve el
+ataque del tercer día: un túnel SSH que deja una sola alerta, de nivel medio y sin nada alrededor. De las 16
+reglas que saltan, 15 están también en la plataforma.
