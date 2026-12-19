@@ -2099,3 +2099,13 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Visto con las alertas propias:** 6.927 alertas en 1.040 filas. Sin filtrar por captura, un solo equipo copa los primeros puestos.
 - **Siguiente:** paso 5c (tabla y API), solo con el visto bueno de Javier. Propuesta en `scoring/mejoras.md`.
 - **Archivos tocados:** `scoring/filas_windows.py`, `scoring/filas_windows_exploracion.json`, `scoring/{protocolo-filas-windows,mejoras}.md`, `docs/ROADMAP.md`.
+
+### 2026-12-20 (5) — Mejora de F6, paso 5c: la lista de alertas en la base de datos y en la API
+- **Con qué/quién:** Javier (aprobó el paso); Claude Code (código, comprobación y esta entrada).
+- **Hecho:** tabla `tfg.alert_rows`, su carga (`python -m scoring.cargar_alertas`) y `GET /api/alerts`, con los dos órdenes, filtros y las reglas que explican cada puesto.
+- **Comprobado** con la API levantada: 6.927 alertas en 1.040 filas, 196 de algún incidente. Los dos órdenes coinciden con el código del protocolo y repetir la carga no duplica.
+- **Límite encontrado:** dentro de un equipo la variedad casi empata, así que ordena equipos y momentos, no sus filas. Afecta a las 106 capturas, de 128, con un solo equipo.
+- **Descartado:** redondear la variedad y desempatar por severidad. En AIT bajaría de 0,97 a 0,90.
+- **No se ha tocado** la puntuación de incidentes, el portal ni la memoria.
+- **Siguiente:** paso 5d, la lista en el portal, o el paso 6, la memoria. Lo elige Javier.
+- **Archivos tocados:** `infra/clickhouse/init/06_alert_rows.sql`, `scoring/{cargar_alertas,test_cargar_alertas,exploracion}.py`, `api/{main,datos,modelos,test_api}.py`, `scoring/{model,mejoras}.md`, `docs/ROADMAP.md`.
