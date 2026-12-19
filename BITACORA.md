@@ -57,7 +57,7 @@
 
 ## 4. Estado actual
 > **A 19-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 sin
-> empezar. F8 con las pantallas hechas; ya tiene API, pero el portal todavía no la usa. Memoria: 53 páginas de cuerpo de 60, con F6 y el orden de las alertas.
+> empezar. F8 con las pantallas hechas; ya tiene API, pero el portal todavía no la usa. Memoria: 47 páginas de cuerpo de 60, con F6 y el orden de las alertas.
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
 > **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), ML-4 y FA.
@@ -2119,3 +2119,10 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Comprobado:** compila sin citas ni referencias rotas, 111 páginas, y las páginas nuevas se han revisado a la vista.
 - **Siguiente:** lo elige Javier: revisar el texto, decidir NASHUA o proponer F7.
 - **Archivos tocados:** `Memoria/sections/{pilarC,estadoarte,resultados,conclusiones,glosario}.tex`, `Memoria/anexos/{orden_alertas,licencias}.tex`, `Memoria/{main.tex,ref.bib}`; en el código, `scoring/{mejoras,protocolo-ataque-normal}.md`.
+
+### 2026-12-20 (7) — Márgenes de la memoria y decisión sobre NASHUA
+- **Con qué/quién:** Javier (pidió las dos cosas y delegó la decisión); Claude Code (cambios, comprobación y esta entrada).
+- **Márgenes:** 2 cm a los lados (antes 2,5) y cabecera a 1 cm del borde. El cuerpo pasa de 53 a 47 páginas. La normativa de GISD no fija márgenes.
+- **NASHUA (`585dd855…`): falsa, categoría M.** Su acceso a LSASS es un `Get-Process` remoto que abre 120 procesos, una vez cada uno. Evidencia en `scoring/mejoras.md`.
+- **Sin aplicar todavía:** la etiqueta y las cifras de F3, F6 y la memoria siguen contándola como real.
+- **Archivos tocados:** `Memoria/main.tex`; en el código, `scoring/mejoras.md`.

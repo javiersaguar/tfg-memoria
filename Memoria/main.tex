@@ -48,7 +48,8 @@
 \usepackage{float}
 \usepackage{listings}
 \usepackage{titlesec}
-\usepackage[left=2.5cm, right=2.5cm, top = 2.5cm, bottom = 2.5cm, includehead, includefoot]{geometry}
+% La cabecera va a 1 cm del borde. El pie está vacío, así que no reserva espacio.
+\usepackage[left=2cm, right=2cm, top=1cm, bottom=2cm, includehead, headheight=30pt, headsep=14pt]{geometry}
 
 \usepackage{appendix}
 \usepackage{listings}
@@ -90,11 +91,10 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit,backgrounds,babel}
 
-\setlength{\headheight}{32.09pt}
-
 %Config
 \setlength{\parskip}{1em}
 \setlength{\parindent}{0em}
+\setlength{\emergencystretch}{2em} % evita líneas que se salen del margen
 
 \titleformat*{\section}{\color{black}\bfseries\Large}
 \titleformat{\chapter}[display]
