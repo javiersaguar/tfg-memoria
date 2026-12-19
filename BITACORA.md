@@ -57,7 +57,8 @@
 
 ## 4. Estado actual
 > **A 19-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 sin
-> empezar. F8 con las pantallas hechas; ya tiene API, pero el portal todavía no la usa. Memoria: 48 páginas de cuerpo de 60, sin F6.
+> empezar. F8 con las pantallas hechas; ya tiene API, pero el portal todavía no la usa. Memoria: 51 páginas de cuerpo de 60, con F6.
+> **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
 > **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), ML-4 y FA.
 > Lo que sigue es el estado de julio a octubre y se conserva como historia.
@@ -1997,3 +1998,24 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
   - la API se arranca a mano; su contenedor va con F8.
 - **Siguiente:** F8, conectar el portal a la API.
 - **Archivos tocados:** `scoring/*`, `api/*`, `infra/clickhouse/init/05_incidents.sql`, `detection/evaluation/revision_campanas_v2.csv`, `docs/ROADMAP.md`, `README.md`.
+
+### 2026-12-19 (3) — Corrección del «7 de 7», F6 en la memoria y cómo mejorarla
+- **Con qué/quién:** Javier (pidió corregir, pidió la investigación y fijó la forma de trabajo); Claude Code (cambios, mediciones y esta entrada).
+- **Decisión de Javier: desde F7 se trabaja paso a paso.** Nada de hacer una fase entera de una vez. Anotado en el ROADMAP.
+- **Corregido: P1 detecta 6 de las 7 variantes de LSASS, no 7.** En `LSASS_campaign_01` la evidencia es de un script de red, no del volcado.
+  - La precisión por campaña de F3 pasa de 0,69 a **0,67** [0,54, 0,78]: 18 falsas de 55.
+  - El criterio 2 de F3 queda cumplido a falta de una variante.
+  - El ancla sigue siendo la familia `T1003.*`, con otro motivo: 5 campañas verdaderas de v2 no tienen ninguna alerta `T1003.001`.
+  - Cambiado en la memoria (`pilarA.tex`, anexo de falsos positivos), ROADMAP, README, SQL, Grafana y portal. Las entradas antiguas de esta bitácora no se tocan.
+  - Las otras seis variantes se han revisado: su evidencia sí es del volcado.
+- **F6 en la memoria:** nueva sección 3.17 «Pilar C» (`sections/pilarC.tex`), con el resultado sin adornos. Cuerpo: 51 páginas.
+- **Por qué F6 sale floja** (`scoring/mejoras.md`):
+  - 10 de las 15 campañas falsas son ataques reales leídos con el patrón equivocado, así que la pregunta no era la buena;
+  - no hay campañas de actividad normal con las que comparar;
+  - con 15 falsas casi nada se puede demostrar.
+- **Pista más prometedora:** contar cuántas reglas distintas saltan en el mismo equipo en una hora. En la máquina virtual propia separa ataque y actividad normal con un AUC de 0,95, frente a 0,61 de la severidad. Sale de un artículo de 2026 con ocho conjuntos de datos. Es una exploración, no un resultado.
+- **Pista descartada:** la fiabilidad de cada regla según su historial. Daba 0,83, pero baja a 0,51 al apartar las capturas del mismo mes.
+- **⚠️ Otro caso como el de la 01, por decidir:** la campaña de robo de credenciales en NASHUA (APT29, día 1) se apoya en un `Get-Process` remoto. Afecta a más partes de F3 y no se ha cambiado.
+- **Comprobado:** tipos, lint y 481 tests del portal; memoria compilada sin referencias rotas.
+- **Pendiente de Javier:** elegir opción de mejora, decidir NASHUA y confirmar las 7 etiquetas.
+- **Archivos tocados:** `scoring/{mejoras.md,exploracion.py,model.md}`, `docs/*`, `detection/*`, `infra/grafana/*`, `frontend/src/*`; en la memoria, `sections/{pilarA,pilarC,desarrollo,resultados}.tex`, `anexos/{revision_fp,reproducibilidad}.tex` y `ref.bib`.

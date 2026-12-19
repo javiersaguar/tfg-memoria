@@ -141,9 +141,10 @@ P1 reconoce la secuencia herramienta $\rightarrow$ acceso a la memoria de LSASS
 $\rightarrow$ volcado $\rightarrow$ limpieza. Su diseño se decidió con datos en tres puntos.
 
 \textbf{El ancla es la familia \texttt{T1003.*} y no la subtécnica \texttt{T1003.001}.}
-Medido sobre las siete variantes, la subtécnica exacta cubre seis: falla precisamente
-Mimikatz, la variante más emblemática, porque Meterpreter lo ejecuta dentro de su propio
-proceso y ningún proceso externo abre la memoria de LSASS. La familia cubre las siete.
+La subtécnica solo recoge los accesos a la memoria de LSASS, y las credenciales también se roban
+copiando el registro SAM, los secretos de LSA o la base de datos del directorio. Cinco campañas
+verdaderas de la segunda versión (Sección~\ref{sec:pilarA-v2}) no tienen ninguna alerta de la
+subtécnica exacta: sin la familia se perderían.
 
 \textbf{Las etapas se reconocen por el tipo de evento de origen}, restringido a alertas de
 la familia \texttt{T1003}: un acceso a proceso es acceso a LSASS, una creación de proceso es
@@ -162,10 +163,18 @@ herramienta y el acceso a LSASS).
 
 La confianza se \textbf{descompone en factores}: 0,40 por el ancla, más 0,25 si hay acceso a
 LSASS, 0,20 si hay volcado a disco, 0,10 si hay ejecución de la herramienta y 0,15 si hay
-limpieza, con un máximo de 1. El resultado son \textbf{11 campañas}: una por cada una de
-las \textbf{siete variantes} de robo de credenciales, dos en SCRANTON y una en NASHUA dentro
-de APT29, y la captura atómica. La confianza oscila entre 0,50 (Mimikatz, solo ancla y
-contexto) y 0,95 (las variantes con acceso a LSASS y fichero de volcado).
+limpieza, con un máximo de 1. El resultado son \textbf{11 campañas}: una en cada una de
+las siete capturas de robo de credenciales, dos en SCRANTON y una en NASHUA dentro
+de APT29, y la captura atómica. La confianza oscila entre 0,50 (la captura de Mimikatz, solo
+ancla y contexto) y 0,95 (las variantes con acceso a LSASS y fichero de volcado).
+
+\textbf{P1 detecta seis de las siete variantes.} La campaña de la captura de Mimikatz es falsa: su
+única evidencia son dos exportaciones del registro que hace \texttt{gatherNetworkInfo.vbs}, un
+guion de Windows que describe la configuración de red. El volcado real no deja rastro en las
+reglas, porque Meterpreter lo ejecuta dentro de su propio proceso y ningún proceso externo abre la
+memoria de LSASS. El error se encontró en diciembre, al revisar la evidencia para el Pilar~C: la
+revisión de la Sección~\ref{sec:pilarA-evaluacion} solo miró campañas de patrones no esperados, y
+esta era de uno esperado. En las otras seis, la evidencia es del volcado.
 
 \subsection{P2: movimiento lateral}
 
@@ -227,7 +236,7 @@ reconocimiento que un atacante; es la secuencia lo que los distingue.
 \hline
 \textbf{Patrón} & \textbf{Qué reconoce} & \textbf{Resultado} \\
 \hline
-P1 Robo de credenciales & Herramienta, acceso a LSASS, volcado y limpieza & 11 campañas; las 7 variantes de robo de credenciales detectadas \\
+P1 Robo de credenciales & Herramienta, acceso a LSASS, volcado y limpieza & 11 campañas; 6 de las 7 variantes de robo de credenciales \\
 \hline
 P2 Movimiento lateral & Conexión a otro equipo y ejecución remota en el destino & 1 campaña SCRANTON $\rightarrow$ NASHUA, 17 aristas bilaterales \\
 \hline
@@ -367,12 +376,14 @@ P3 & 6 & 7 & 2 & 86 & 0,46 & 0,75 & 0,08 \\
 \hline
 \end{tabular}
 \caption{Resultados por patrón sobre las capturas atómicas, por conjunto de datos y tras la
-revisión manual. En el corpus, los tres patrones aciertan en todos los conjuntos.}
+revisión manual. En el corpus, los tres patrones aciertan en todos los conjuntos salvo P1 en la
+captura de Mimikatz.}
 \label{tab:fp-pilarA}
 \end{table}
 
-A nivel de campaña, 17 de las 55 son falsas: 10 por confusión de patrón y 7 por ruido. La
-\textbf{precisión por campaña es de 0,69}. Los errores no se reparten al azar, sino que se
+A nivel de campaña, 18 de las 55 son falsas: 11 por confusión de patrón, contando la de la captura
+de Mimikatz, y 7 por ruido. La \textbf{precisión por campaña es de 0,67} (intervalo del 95\,\%: 0,54
+a 0,78). Los errores no se reparten al azar, sino que se
 concentran en \textbf{cuatro reglas} cuya etiqueta ATT\&CK describe la técnica posible y no
 la ocurrida. Como los patrones razonan sobre esas etiquetas, heredan el error.
 
@@ -395,10 +406,10 @@ Tres límites acotan estas cifras:
 
 \subsection{Estado de la fase y trabajo pendiente}
 
-La fase queda \textbf{cerrada} con sus cinco criterios cumplidos:
+La fase queda \textbf{cerrada} con cuatro de sus cinco criterios cumplidos y el segundo, a falta de una variante:
 \begin{itemize}
     \item tres patrones que disparan sobre datos reales;
-    \item las siete variantes de robo de credenciales detectadas;
+    \item seis de las siete variantes de robo de credenciales detectadas;
     \item campañas multi-etapa reconocidas en APT29, con resultados idénticos por lotes y en
     flujo;
     \item la ratio de reducción de alertas medida;

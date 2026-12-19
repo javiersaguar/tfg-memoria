@@ -70,3 +70,16 @@ y se medirá por separado. La Tabla~\ref{tab:revision-fp} detalla los 22 casos.
 \caption{Clasificación de los falsos positivos candidatos: 6 V, 10 M y 6 R.}
 \label{tab:revision-fp}
 \end{table}
+
+\section*{Campañas falsas fuera de los 22 candidatos}
+
+Hay dos más, en patrones que sí se esperaban y que por eso no eran candidatas:
+\begin{itemize}
+    \item \textbf{P1 en APT29 (R)}: solo las dos alertas de arranque de \texttt{csrss} y
+    \texttt{wininit}.
+    \item \textbf{P1 en la captura de Mimikatz (M)}: solo dos \texttt{reg export} de
+    \texttt{gatherNetworkInfo.vbs}, sobre claves de Winlogon y de la red inalámbrica. La regla salta
+    por el nombre de las claves. Dos segundos antes, otra regla identifica el guion como
+    reconocimiento.
+\end{itemize}
+En total, 18 de las 55 campañas son falsas: 11 M y 7 R.

@@ -98,7 +98,7 @@ Sobre esa estructura se articulan los tres pilares que constituyen la aportació
   \node[hecho,below=9mm of norm] (ch) {Almacén analítico\\(ClickHouse)};
   \node[hecho,below=9mm of cep] (grafo) {Grafo de ataque\\y Datalog (Pilar B)};
   \node[hecho,left=of grafo] (cti) {Inteligencia\\(ATT\&CK, STIX)};
-  \node[futuro,below=9mm of grafo] (prio) {Priorización\\explicable (Pilar C)};
+  \node[hecho,below=9mm of grafo] (prio) {Priorización\\explicable (Pilar C)};
   \node[futuro,left=of prio] (api) {API y portal};
   \draw[flecha] (datos) -- node[above,topic]{raw} (norm);
   \draw[flecha] (norm) -- node[above,topic]{norm} (sigma);
@@ -783,6 +783,4 @@ independiente del Pilar~A (Sección~\ref{sec:validacion-externa}).
 
 \input{sections/pilarB}
 
-% (oculta hasta F4-F6) \section{Pilar C: priorización explicable y servicios}
-% TODO (F6): modelo de puntuación y justificación de los pesos; análisis de sensibilidad;
-% generación de la narrativa; interfaz de programación de la aplicación.
+\input{sections/pilarC}
