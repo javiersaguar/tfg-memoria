@@ -297,11 +297,10 @@ Se decidió que una campaña absorbe \textbf{solo su evidencia}, es decir, las a
 patrón reconoce como etapas. Quedan fuera las alertas cercanas en el tiempo que el oráculo
 añadía como contexto. Las alertas que ninguna campaña recoge siguen visibles para el
 analista y cuentan como \textbf{sueltas}. Se informan dos cifras:
-\[
-\textit{reducción sobre la evidencia} = 1 - \frac{\text{campañas}}{\text{alertas de evidencia}},
-\qquad
-\textit{reducción global} = 1 - \frac{\text{campañas} + \text{alertas sueltas}}{\text{alertas}}.
-\]
+\begin{align*}
+\textit{reducción sobre la evidencia} &= 1 - \frac{\text{campañas}}{\text{alertas de evidencia}}, \\
+\textit{reducción global} &= 1 - \frac{\text{campañas} + \text{alertas sueltas}}{\text{alertas}}.
+\end{align*}
 
 \begin{table}[H]
 \centering
