@@ -42,6 +42,7 @@
 | Frontend (F8, extra) | **REVISADA el 23-09-2026 y el 21-10-2026.** Stack del portal de PIDS: React 19 + Vite 8 + Tailwind 4 + shadcn/ui + TanStack Query + Recharts; los grafos existentes (pipeline, demo, panel P2) en SVG propio. **El explorador del grafo de ataque (APT29 day1, ~20 nodos) usa React Flow (`@xyflow/react`)**, cargado solo en su ruta. **Cytoscape.js sigue reservado para el grafo de ataque real de F5**; Zustand, innecesario por ahora | Stack ya probado en PIDS; el lienzo del grafo y el redibujado de los cuadros de Grafana se trasladan casi tal cual. React Flow da zoom, minimapa, nodos agrupados y selección por teclado para un grafo pequeño e interactivo sin reescribirlo en SVG; Cytoscape compensa cuando haya cientos de nodos con disposición automática. El frontend no es núcleo del TFG: es un escaparate para enseñar hacia dónde va |
 | Diseño del portal | **REVISADA el 21-10-2026.** Dos temas sobre los mismos tokens: **modo claro gris de baja luminancia, por defecto** (sin superficies blancas) y **modo oscuro opcional** (pizarra profunda, sin negro puro ni neón), con un botón siempre visible y la elección recordada. Color intenso solo para la escala de severidad. Contraste AA de los dos temas comprobado por un test | El gris sigue siendo el de por defecto porque el blanco brillante fatiga la vista en turnos largos y resta protagonismo a la severidad; el oscuro se añade porque es el estándar en muchos SOC y lo pidió Javier (vuelve, como opción, el «tema oscuro» que ROADMAP F8.1 preveía). Texto ≥ 4,5:1 y gráficos ≥ 3:1 (WCAG AA) en los dos, medidos y no a ojo |
 | Procedencia de las cifras del portal | Toda cifra lleva chip «documentado» (con su fuente) o «ilustrativo»; las documentadas salen de un único `frontend/src/api/simulado/corpus.ts` y, desde el 21-10-2026, de las copias de `frontend/src/api/datos/` (capas ATT&CK y resultados de ML-1, copiadas con `npm run sincronizar-datos`, con su origen y su SHA-256). Lo no documentado se enseña como tal, nunca se rellena | Que ninguna captura haga pasar un dato inventado por uno medido; `corpus.ts` será el oráculo de la primera prueba de integración con la API |
+| Priorización (Pilar C, F6) | **Cerrada el 19-12-2026 (D1–D5, `scoring/model.md`).** Incidente = campaña, con `attack_group` para las del mismo ataque. Un factor sin dato no vale 0: se reparte su peso y se publica la cobertura; solo se comparan campañas con la misma. Pesos iguales y sensibilidad de ±30 %. ML-4 pasa a extra. El orden se valida viendo si las campañas reales quedan por encima de las falsas, frente a ordenar por severidad (B3) | Poner 0 diría «sin riesgo» cuando es «no se sabe». Con 10 campañas completas no se pueden aprender pesos, y las etiquetas previstas para ML-4 salían de los mismos factores |
 | Asistente de respuesta | **Las reglas deciden, el LLM solo redacta.** Acciones por motor de reglas determinista (ATT&CK → NIST SP 800-61 / D3FEND, priorizadas y con coste de negocio); el LLM (+RAG, solo inferencia) queda para explicar, sin poder inventar acciones ni cifras | Explicabilidad y auditabilidad (Pilar C); responde a «¿cómo mantienes la explicabilidad con modelos de por medio?» |
 
 ## 3. Convenciones
@@ -55,8 +56,8 @@
 - **Autoría (REGLA ESTRICTA):** todos los commits son exclusivamente de Javier Saguar <javisaguarantona@gmail.com>. **Ningún agente de IA debe figurar como autor ni co-autor**: prohibido añadir `Co-Authored-By`, "Generated with", "Assisted by" o cualquier atribución similar en mensajes de commit, PRs o código. Ninguna IA debe ejecutar `git commit`/`git push` de forma autónoma; los comandos se proponen y los ejecuta Javier. Guardián técnico: hook `.githooks/commit-msg` (activar tras clonar con `git config core.hooksPath .githooks`).
 
 ## 4. Estado actual
-> **A 19-12-2026:** **F1–F5 cerradas.** F6 preparada y sin empezar (`scoring/model.md`, decisiones D1–D5 por cerrar). F7 sin
-> empezar. F8 con las pantallas hechas y sin backend. Memoria: 48 páginas de cuerpo de 60.
+> **A 19-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 sin
+> empezar. F8 con las pantallas hechas; ya tiene API, pero el portal todavía no la usa. Memoria: 48 páginas de cuerpo de 60, sin F6.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
 > **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), ML-4 y FA.
 > Lo que sigue es el estado de julio a octubre y se conserva como historia.
@@ -1971,3 +1972,28 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Desviación de las normas:** se arrancaron y pararon `clickhouse` y `neo4j` para consultar datos, cuando los servicios los maneja Javier. No se escribió nada en ellos. Después, Javier autorizó a ejecutar los comandos necesarios y a hacer estos commits y push, siempre a su nombre y sin coautores.
 - **Siguiente:** cerrar D1–D5 y empezar `scoring/factors.py`.
 - **Archivos tocados:** `docs/ROADMAP.md`, `scoring/{model.md,comprobar.py,__init__.py}`, `infra/docker-compose.yml`; en la memoria, `main.tex`, `sections/{pilarA,desarrollo}.tex` y `anexos/{pilarB,ml2,reproducibilidad}.tex`.
+
+### 2026-12-19 (2) — F6: priorización explicable y API
+- **Con qué/quién:** Javier (aceptó D1–D5 y autorizó comandos, commits y push); Claude Code (implementación, mediciones y esta entrada).
+- **Decisiones D1–D5 cerradas** tal como se propusieron (§2 y `scoring/model.md`).
+- **Protocolo antes de medir:** etiquetas, métricas y límites se dejaron en un commit (`3cde922`) antes de calcular ninguna puntuación.
+- **Etiquetas de las 69 campañas v2:** 54 reales y 15 falsas. 26 se apoyan en revisión manual: 19 heredan la de F3 y **7 son nuevas, pendientes de que las confirme Javier** (`detection/evaluation/revision_campanas_v2.csv`, fuente «revision 19-12-2026»).
+- **Hecho:**
+  - `scoring/`: factores, puntuación con desglose y narrativa, carga en `tfg.incidents` (repetible) y evaluación;
+  - `api/`: los cinco puntos del MVP, de solo lectura, con OpenAPI en `/api/docs`;
+  - 43 tests.
+- **Resultados:**
+  - AUC de 0,68 frente a 0,58 de la severidad, con una diferencia de +0,10 [−0,10, 0,31]: **no se demuestra la mejora**;
+  - en los 10 primeros es peor (0,80 frente a 0,91), y en P3 no supera al azar (0,47);
+  - desempata: 26 valores distintos frente a 4;
+  - es estable: con ±30 % en los pesos, la tau-b no baja de 0,84;
+  - en el día 2 de APT29, los dos primeros son las campañas que tocan el controlador de dominio;
+  - la explotabilidad no ordena nada (de 0,9939 a 0,9981), y los factores de contexto no se pueden validar: las 10 campañas con grafo son reales.
+- **⚠️ Hallazgo sobre F3, por decidir:** en `LSASS_campaign_01`, la única evidencia de P1 son dos `reg export` de `gatherNetworkInfo.vbs`, un script de Windows para ver la configuración de red. No es el volcado con Mimikatz. P1 acierta en esa captura por casualidad, así que **«7 de 7 variantes» sería 6 de 7** si se exige que la evidencia sea del robo. Afecta a `pilarA.tex`, al ROADMAP (F3) y al portal. No se ha cambiado nada.
+- **Corregido sobre la marcha:** las fechas de `tfg.incidents` se guardaban con una hora de menos, porque el cliente toma por hora local las que no llevan zona. Tiene test.
+- **Pendiente:**
+  - F6 no está en la memoria todavía;
+  - `tfg.incidents` no se rehace sola: hay que lanzar `scoring.cargar` cuando cambien las campañas (se puede añadir a Dagster);
+  - la API se arranca a mano; su contenedor va con F8.
+- **Siguiente:** F8, conectar el portal a la API.
+- **Archivos tocados:** `scoring/*`, `api/*`, `infra/clickhouse/init/05_incidents.sql`, `detection/evaluation/revision_campanas_v2.csv`, `docs/ROADMAP.md`, `README.md`.
