@@ -2030,3 +2030,15 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Pendiente de Javier:** revisar el protocolo, en especial la mejora mínima de 0,05, y autorizar la descarga de las etiquetas.
 - **Siguiente:** paso 2, solo con su visto bueno.
 - **Archivos tocados:** `scoring/{protocolo-ataque-normal,mejoras}.md`, `docs/ROADMAP.md`.
+
+### 2026-12-19 (5) — Mejora de F6, paso 2: etiquetas y código comprobados
+- **Con qué/quién:** Javier (aprobó el protocolo y la descarga); Claude Code (código, tests y esta entrada).
+- **Hecho:** `scoring/ataque_normal.py` calcula severidad, variedad y acumulación. Solo abre `russellmitchell`, el escenario ya publicado.
+- **Resultado: se cumplen las tres comprobaciones.**
+  - Las etiquetas por evento cubren los ocho escenarios y casan una a una con las alertas.
+  - Se reproducen las seis cifras del artículo, con una diferencia máxima de 0,005.
+  - La severidad deja margen: 0,64 con el AUC ajustado. La variedad da 0,91, pero es un solo escenario ya publicado y no decide.
+- **Corregido:** el protocolo decía que etiquetar por horario inflaría el resultado. En este escenario pasa lo contrario. La decisión no cambia.
+- **Aviso para el paso 3:** todo el ataque está en un solo equipo, con 17 alertas normales. Se añaden dos comprobaciones informativas que no deciden.
+- **Siguiente:** paso 3, abrir los siete escenarios nuevos, solo con el visto bueno de Javier.
+- **Archivos tocados:** `scoring/{ataque_normal,test_ataque_normal}.py`, `scoring/{protocolo-ataque-normal,mejoras}.md`, `docs/{datasets-externos,ROADMAP}.md`.
