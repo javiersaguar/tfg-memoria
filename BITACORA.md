@@ -2079,3 +2079,13 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Corrección:** se había escrito que DEDALE se parece a P1 y P3. Se parece a P2 (movimiento lateral), y sus credenciales se copian de un servidor, no de LSASS.
 - **Siguiente:** paso 5b (código, descarga de 3,3 MB y medida), solo con el visto bueno.
 - **Archivos tocados:** `scoring/{protocolo-filas-windows,mejoras}.md`, `docs/ROADMAP.md`.
+
+### 2026-12-20 (3) — Mejora de F6, paso 5b: se para sin medir
+- **Con qué/quién:** Javier (aprobó el protocolo y la descarga); Claude Code (código, comprobación y esta entrada).
+- **Orden:** el código con el criterio se subió (`e6770db`) antes de descargar los tres conjuntos (3,3 MB).
+- **Resultado:** no se ha medido. DEDALE solo da **3 casos** (días de ataque con alertas en un equipo) y el protocolo pedía 6. De las 51 alertas de ataque, 43 son del mismo día.
+- **Error de estimación:** se esperaban hasta 14 casos por el calendario del ataque. La mayoría de esos días no hacen saltar ninguna regla.
+- **El código es correcto:** reproduce las nueve cifras publicadas por alerta. La primera comprobación falló en SOCBED porque se comparaba la variedad contada con la corregida por azar, que es la publicada.
+- **Dato nuevo:** en DEDALE agrupar reduce poco, de 1.819 alertas a 1.373 filas.
+- **Siguiente:** Javier elige cómo se ordena la lista de alertas. Por filas, Windows queda sin validar.
+- **Archivos tocados:** `scoring/{filas_windows,test_filas_windows,ataque_normal,exploracion}.py`, `scoring/{protocolo-filas-windows,mejoras}.md`, `docs/{ROADMAP,datasets-externos}.md`.
