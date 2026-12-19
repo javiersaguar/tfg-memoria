@@ -2063,6 +2063,19 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
   - la ventaja aparece sin ajustar: 0,97 la variedad y 0,62 la severidad;
   - de media, 280.541 alertas pasan a 218 filas; las propias, de 6.927 a 1.040.
 - **Descartado:** mezclar variedad y severidad en un solo orden. Mejora en AIT, pero en la máquina virtual propia baja de 1,00 a 0,80.
-- **Windows:** hay tres conjuntos publicados con alertas de Sigma etiquetadas (3,3 MB, sin descargar). El principal, DEDALE, incluye robo de credenciales y movimiento lateral.
+- **Windows:** hay tres conjuntos publicados con alertas de Sigma etiquetadas (3,3 MB, sin descargar). El principal, DEDALE, incluye movimiento lateral entre equipos Windows.
 - **Siguiente:** paso 5a, el protocolo para Windows, solo con el visto bueno de Javier.
 - **Archivos tocados:** `scoring/{exploracion.py,mejoras.md,protocolo-ataque-normal.md}`, `docs/ROADMAP.md`.
+
+### 2026-12-20 (2) — Mejora de F6, paso 5a: protocolo para Windows y las filas agrupadas
+- **Con qué/quién:** Javier (lo pidió); Claude Code (documento y esta entrada).
+- **Hecho:** `scoring/protocolo-filas-windows.md`, escrito antes de descargar los datos. Pendiente del visto bueno de Javier.
+- **Lo que fija:**
+  - una fila son las alertas de la misma regla y equipo sin huecos de más de una hora, y toma su mayor variedad;
+  - solo decide DEDALE, con cada día de ataque en un equipo como un caso;
+  - el criterio es el mismo de antes: p < 0,05 y al menos 0,05 de mejora media;
+  - si alguna alerta de ataque queda escondida en una fila normal, se habla antes de adoptarlo.
+- **Parada:** con menos de seis casos, DEDALE no puede decidir.
+- **Corrección:** se había escrito que DEDALE se parece a P1 y P3. Se parece a P2 (movimiento lateral), y sus credenciales se copian de un servidor, no de LSASS.
+- **Siguiente:** paso 5b (código, descarga de 3,3 MB y medida), solo con el visto bueno.
+- **Archivos tocados:** `scoring/{protocolo-filas-windows,mejoras}.md`, `docs/ROADMAP.md`.
