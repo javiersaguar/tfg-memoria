@@ -2089,3 +2089,13 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Dato nuevo:** en DEDALE agrupar reduce poco, de 1.819 alertas a 1.373 filas.
 - **Siguiente:** Javier elige cómo se ordena la lista de alertas. Por filas, Windows queda sin validar.
 - **Archivos tocados:** `scoring/{filas_windows,test_filas_windows,ataque_normal,exploracion}.py`, `scoring/{protocolo-filas-windows,mejoras}.md`, `docs/{ROADMAP,datasets-externos}.md`.
+
+### 2026-12-20 (4) — Mejora de F6: los dos órdenes a prueba y propuesta del paso 5c
+- **Con qué/quién:** Javier (delegó el orden y propuso probar los dos); Claude Code (exploración, propuesta y esta entrada).
+- **Exploración en DEDALE, no valida nada** (tres casos de una campaña): por filas, la variedad da 0,95 y la severidad 0,63. En el 10 % más alto entran 50 de las 51 alertas de ataque con la variedad y 7,7 con la severidad.
+- **Agrupar no esconde ningún ataque** en DEDALE, que era el riesgo principal.
+- **Lo que no ve ninguno de los dos:** un túnel SSH que deja una sola alerta.
+- **Decisión:** la lista tendrá los dos órdenes y empezará por variedad.
+- **Visto con las alertas propias:** 6.927 alertas en 1.040 filas. Sin filtrar por captura, un solo equipo copa los primeros puestos.
+- **Siguiente:** paso 5c (tabla y API), solo con el visto bueno de Javier. Propuesta en `scoring/mejoras.md`.
+- **Archivos tocados:** `scoring/filas_windows.py`, `scoring/filas_windows_exploracion.json`, `scoring/{protocolo-filas-windows,mejoras}.md`, `docs/ROADMAP.md`.
