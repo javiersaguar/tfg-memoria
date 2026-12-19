@@ -2042,3 +2042,15 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Aviso para el paso 3:** todo el ataque está en un solo equipo, con 17 alertas normales. Se añaden dos comprobaciones informativas que no deciden.
 - **Siguiente:** paso 3, abrir los siete escenarios nuevos, solo con el visto bueno de Javier.
 - **Archivos tocados:** `scoring/{ataque_normal,test_ataque_normal}.py`, `scoring/{protocolo-ataque-normal,mejoras}.md`, `docs/{datasets-externos,ROADMAP}.md`.
+
+### 2026-12-19 (6) — Mejora de F6, paso 3: la variedad gana a la severidad
+- **Con qué/quién:** Javier (dio el visto bueno); Claude Code (código, medición y esta entrada).
+- **Orden:** el criterio se subió en código (`2aa8bc3`) antes de abrir los siete escenarios. Se midió una vez; la repetición posterior da el mismo fichero.
+- **Resultado: cumple el criterio.** La variedad gana a la severidad en los siete escenarios de AIT, con un AUC ajustado medio de **0,92 frente a 0,61** (p = 0,016).
+- **Límites encontrados:**
+  - sin ajustar por regla no hay diferencia: las dos rozan el 1;
+  - no ve la exfiltración lenta por DNS, que repite una sola alerta;
+  - son siete variantes del mismo entorno Linux, con todo el ataque de equipo en un solo servidor.
+- **Lo que no arregla:** el 0,68 de F6. Casi todas las campañas propias ya tienen la variedad al máximo, y como tercer factor lo bajaría a 0,65. Sirve para ordenar alertas, no campañas.
+- **Siguiente:** paso 4, decidir dónde se usa. Opciones en `scoring/mejoras.md`. La memoria no se ha tocado todavía.
+- **Archivos tocados:** `scoring/{ataque_normal,test_ataque_normal,exploracion}.py`, `scoring/ataque_normal.json`, `scoring/{protocolo-ataque-normal,mejoras}.md`, `docs/ROADMAP.md`.
