@@ -2019,3 +2019,14 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Comprobado:** tipos, lint y 481 tests del portal; memoria compilada sin referencias rotas.
 - **Pendiente de Javier:** elegir opción de mejora, decidir NASHUA y confirmar las 7 etiquetas.
 - **Archivos tocados:** `scoring/{mejoras.md,exploracion.py,model.md}`, `docs/*`, `detection/*`, `infra/grafana/*`, `frontend/src/*`; en la memoria, `sections/{pilarA,pilarC,desarrollo,resultados}.tex`, `anexos/{revision_fp,reproducibilidad}.tex` y `ref.bib`.
+
+### 2026-12-19 (4) — Protocolo para mejorar F6 (paso 1)
+- **Con qué/quién:** Javier (eligió la opción A y pidió el protocolo); Claude Code (documento y esta entrada).
+- **Hecho:** `scoring/protocolo-ataque-normal.md`. Compara la variedad de reglas con la severidad en siete escenarios de AIT que no usó el artículo de referencia. Se ha escrito antes de puntuar nada en ellos: solo se han contado alertas.
+- **Encontrado al escribirlo:**
+  - **Los horarios de ataque de AIT no sirven como etiqueta.** La exfiltración por DNS está activa desde el principio y el horario solo marca lo que pasa tras detenerla. Se usarán las etiquetas por evento de los mismos autores (3,4 MB, sin descargar).
+  - **Puede no quedar margen:** en el escenario publicado, la severidad ya llega a 0,99. El paso 2 lo comprueba y, si es así, se para.
+  - **El 0,95 de la máquina virtual es optimista:** sus alertas se etiquetan por sesión, y eso favorece a la variedad. No decide.
+- **Pendiente de Javier:** revisar el protocolo, en especial la mejora mínima de 0,05, y autorizar la descarga de las etiquetas.
+- **Siguiente:** paso 2, solo con su visto bueno.
+- **Archivos tocados:** `scoring/{protocolo-ataque-normal,mejoras}.md`, `docs/ROADMAP.md`.
