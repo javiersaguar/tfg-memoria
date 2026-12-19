@@ -2054,3 +2054,15 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Lo que no arregla:** el 0,68 de F6. Casi todas las campañas propias ya tienen la variedad al máximo, y como tercer factor lo bajaría a 0,65. Sirve para ordenar alertas, no campañas.
 - **Siguiente:** paso 4, decidir dónde se usa. Opciones en `scoring/mejoras.md`. La memoria no se ha tocado todavía.
 - **Archivos tocados:** `scoring/{ataque_normal,test_ataque_normal,exploracion}.py`, `scoring/ataque_normal.json`, `scoring/{protocolo-ataque-normal,mejoras}.md`, `docs/ROADMAP.md`.
+
+### 2026-12-20 — Mejora de F6, paso 4: dónde se usa la variedad y cómo arreglar sus fallos
+- **Con qué/quién:** Javier (delegó la decisión y pidió mejorar los fallos); Claude Code (análisis, propuesta y esta entrada).
+- **Decisión:** la variedad ordena las alertas. La puntuación de campañas no cambia.
+- **Propuesta, por aprobar:** juntar las alertas repetidas en una fila por regla, equipo y episodio. Probado con datos ya vistos, así que es exploratorio:
+  - la exfiltración lenta deja de perderse: 47.183 alertas pasan a 2 filas y una sale entre las primeras;
+  - la ventaja aparece sin ajustar: 0,97 la variedad y 0,62 la severidad;
+  - de media, 280.541 alertas pasan a 218 filas; las propias, de 6.927 a 1.040.
+- **Descartado:** mezclar variedad y severidad en un solo orden. Mejora en AIT, pero en la máquina virtual propia baja de 1,00 a 0,80.
+- **Windows:** hay tres conjuntos publicados con alertas de Sigma etiquetadas (3,3 MB, sin descargar). El principal, DEDALE, incluye robo de credenciales y movimiento lateral.
+- **Siguiente:** paso 5a, el protocolo para Windows, solo con el visto bueno de Javier.
+- **Archivos tocados:** `scoring/{exploracion.py,mejoras.md,protocolo-ataque-normal.md}`, `docs/ROADMAP.md`.
