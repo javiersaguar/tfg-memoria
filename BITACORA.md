@@ -57,7 +57,7 @@
 
 ## 4. Estado actual
 > **A 19-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 sin
-> empezar. F8 con las pantallas hechas; ya tiene API, pero el portal todavía no la usa. Memoria: 51 páginas de cuerpo de 60, con F6.
+> empezar. F8 con las pantallas hechas; ya tiene API, pero el portal todavía no la usa. Memoria: 53 páginas de cuerpo de 60, con F6 y el orden de las alertas.
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
 > **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), ML-4 y FA.
