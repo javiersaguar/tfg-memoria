@@ -55,6 +55,12 @@
 - **Autoría (REGLA ESTRICTA):** todos los commits son exclusivamente de Javier Saguar <javisaguarantona@gmail.com>. **Ningún agente de IA debe figurar como autor ni co-autor**: prohibido añadir `Co-Authored-By`, "Generated with", "Assisted by" o cualquier atribución similar en mensajes de commit, PRs o código. Ninguna IA debe ejecutar `git commit`/`git push` de forma autónoma; los comandos se proponen y los ejecuta Javier. Guardián técnico: hook `.githooks/commit-msg` (activar tras clonar con `git config core.hooksPath .githooks`).
 
 ## 4. Estado actual
+> **A 19-12-2026:** **F1–F5 cerradas.** F6 preparada y sin empezar (`scoring/model.md`, decisiones D1–D5 por cerrar). F7 sin
+> empezar. F8 con las pantallas hechas y sin backend. Memoria: 48 páginas de cuerpo de 60.
+> **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
+> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), ML-4 y FA.
+> Lo que sigue es el estado de julio a octubre y se conserva como historia.
+
 - **Fase:** **F2 CERRADA** (30-07-2026, con pendientes reubicados y anotados en el roadmap). **F3 (Pilar A, CEP) arrancando por F3.1.**
 - **Hecho:** matriz de cobertura ATT&CK (300 técnicas / 2.301 reglas, 34 observadas, 11,3 % activación). MLflow con 10 experimentos de ML-1 (Isolation Forest, Random Forest, variantes SMOTE); control de volumen (AUC 0,941) fijado como línea base permanente para F7. Laboratorio de emulación operativo en VirtualBox y **dataset final generado**: 14.895 eventos (14.765 benignos / 130 maliciosos), 4 técnicas, tres fuentes de contaminación identificadas y filtradas.
 - **Pendientes reubicados al cerrar F2:** validación cruzada evaluador-vs-SQL → F7 · autoencoder y modelo secuencial → F3.3/F7 (🟢) · publicación en `det.anomalies` → F3.3 · integración del dataset del laboratorio en ML-1 (requiere ruta CSV → OCSF, hoy inexistente).
@@ -1945,3 +1951,23 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Nuevo anexo «Detalle del Pilar B»:** las 8 reglas del inventario, la capa sintética, la tabla de reglas del razonador, las 8 transiciones del caso de estudio del bucle y la analítica y orquestación.
 - **Otros:** el diagrama de arquitectura marca ya como construidos el grafo y la inteligencia; tabla de servicios (Soufflé, Dagster, GDS); trabajo futuro (cobertura del razonador y más datos para el aprendizaje); bibliografía: Soufflé, Knuth 1977, FastRP, EPSS y Dagster.
 - Compila sin referencias ni citas sin resolver.
+
+### 2026-12-19 — Plan hasta el MVP de febrero, formato A4 y F6 preparada
+- **Con qué/quién:** Javier (decidió el formato, el objetivo de febrero y que los extras no obliguen); Claude Code (mediciones, documentos y esta entrada).
+- **Memoria en A4 con 2,5 cm a los lados.**
+  - A la plantilla le falta `a4paper` y el PDF salía en tamaño carta. La normativa (GISD v15, §8) no fija márgenes; pide un máximo de 60 páginas de cuerpo y seguir la plantilla.
+  - El cuerpo baja de 54 a **48 páginas**. **Falta el visto bueno de la tutora.**
+  - Corregidas las tablas y la fórmula que se salían del margen (la peor, 91 pt con el formato anterior). La mayor que queda es de menos de 2 pt.
+- **Propuestas a la tutora (HydraDB, Jev y agente detector)** en el ROADMAP como fase **FB**, extra y sin compromiso. No se empieza antes del MVP. Neo4j sigue siendo la decisión vigente. Falta incorporar la respuesta de la tutora.
+- **Plan hasta el 05-02-2027** (ROADMAP rev. 10, §5): F6 y portal en diciembre, F7 hasta el 7 de enero, exámenes solo con memoria, y presentación con demo y guion la primera semana de febrero. La normativa fija el examen entre 25 y 40 minutos: se prepara una exposición de 20, con versión de 15.
+- **F6 preparada** (`scoring/model.md`), con lo medido sobre las 69 campañas v2:
+  - 57 de 69 (83 %) tienen severidad «alta»: ordenar por severidad no prioriza;
+  - solo 10 tienen grafo, y son dos ataques: el top-10 no sirve para medir estabilidad;
+  - la coincidencia con CTI y la anomalía no tienen dato: van como «sin dato», nunca como 0;
+  - ML-4 pasa a extra: la gravedad prevista salía de los mismos factores que usaría el modelo.
+- **Neo4j no arrancaba sin Internet.** Pedía GDS a la web en cada inicio, aunque ya estaba en el volumen. Ahora `docker-compose.yml` solo pide APOC, que viene en la imagen. Probado con una copia de los datos: 15 s y las mismas 10 campañas que ClickHouse. Después se recreó el contenedor real: sano, con GDS 2.13.13 y los mismos datos.
+- **WSL sin Internet:** la puerta de enlace de WSL y `docker0` tenían la misma IP (172.17.0.1). Resuelto con `"bip": "10.200.0.1/24"` en `/etc/docker/daemon.json` (copia previa en `daemon.json.bak-20261219`). Bajar `docker0` no bastaba: la IP seguía siendo local.
+- **Dependencias:** `pytest` 9.2.0 y `httpx` 0.29.0 en `.venv`. `python -m scoring.comprobar` da todo correcto.
+- **Desviación de las normas:** se arrancaron y pararon `clickhouse` y `neo4j` para consultar datos, cuando los servicios los maneja Javier. No se escribió nada en ellos. Después, Javier autorizó a ejecutar los comandos necesarios y a hacer estos commits y push, siempre a su nombre y sin coautores.
+- **Siguiente:** cerrar D1–D5 y empezar `scoring/factors.py`.
+- **Archivos tocados:** `docs/ROADMAP.md`, `scoring/{model.md,comprobar.py,__init__.py}`, `infra/docker-compose.yml`; en la memoria, `main.tex`, `sections/{pilarA,desarrollo}.tex` y `anexos/{pilarB,ml2,reproducibilidad}.tex`.
