@@ -2195,3 +2195,15 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Visto y no tocado:** la página Proyecto tiene las fases a 23-09 y da por pendientes F5 y F6. En móvil, Situación se sale unos 275 px a lo ancho; ya pasaba antes.
 - **Siguiente:** F7, la evaluación, que es lo que falta para el punto 5 del MVF. Paso a paso y con el visto bueno de Javier.
 - **Archivos tocados:** `api/exportar_portal.py`, `eval/portal/`, `frontend/src/api/{resumen,situacion}.ts`, `frontend/src/paginas/situacion/`, `frontend/src/componentes/shell/`, `docs/ROADMAP.md`.
+
+### 2026-12-20 (14) — F7, paso 1: el protocolo de evaluación
+- **Con qué/quién:** Javier (aprobó el paso); Claude Code (redacción, contraste de cifras y esta entrada).
+- **Hecho:** `docs/evaluation-protocol.md`. Son diez preguntas con su medida, sus datos y lo que no pueden demostrar. Separa lo ya medido de lo que falta: exhaustividad por técnica, ML-1 frente a las reglas, y capacidad y latencia. **No se ha ejecutado ningún experimento.**
+- **Encontrado al prepararlo:**
+  - El AUC de 0,995 de ML-1 mide el acuerdo con las reglas, porque su etiqueta son las alertas de Sigma. No sirve para decir qué añade.
+  - La única verdad ajena a las reglas, el laboratorio propio, solo cubre 4 ventanas de 5 minutos. La comparación B2 queda como caso de estudio.
+  - No hay cadena continua hasta la campaña: un paso intermedio va por lotes. Se medirá la latencia hasta la alerta.
+- **Decidido en el protocolo, a falta del visto bueno de Javier:** B4 pasa a ser ML-3 frente a la popularidad; no se calcula precisión por técnica; la frase que se escribirá de ML-1 queda fijada antes de medir.
+- **Para la memoria, más adelante:** el capítulo de resultados describe todavía la B4 antigua y las métricas del plan inicial. La sección de ML-1 debería decir en el texto principal que la etiqueta son las alertas de las reglas; ahora solo lo dice el anexo.
+- **Siguiente:** que Javier lea el protocolo. Después, paso 2: reunir lo ya medido en un comando.
+- **Archivos tocados:** `docs/evaluation-protocol.md`, `docs/ROADMAP.md`.
