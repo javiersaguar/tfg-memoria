@@ -56,8 +56,8 @@
 - **Autoría (REGLA ESTRICTA):** todos los commits son exclusivamente de Javier Saguar <javisaguarantona@gmail.com>. **Ningún agente de IA debe figurar como autor ni co-autor**: prohibido añadir `Co-Authored-By`, "Generated with", "Assisted by" o cualquier atribución similar en mensajes de commit, PRs o código. Ninguna IA debe ejecutar `git commit`/`git push` de forma autónoma; los comandos se proponen y los ejecuta Javier. Guardián técnico: hook `.githooks/commit-msg` (activar tras clonar con `git config core.hooksPath .githooks`).
 
 ## 4. Estado actual
-> **A 19-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 sin
-> empezar. F8 con las pantallas hechas; ya tiene API, pero el portal todavía no la usa. Memoria: 47 páginas de cuerpo de 60, con F6 y el orden de las alertas.
+> **A 20-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 sin
+> empezar. F8 con las pantallas hechas; solo la de Alertas lee ya la API. Memoria: 47 páginas de cuerpo de 60, con F6 y el orden de las alertas.
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
 > **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), ML-4 y FA.
@@ -2134,3 +2134,14 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Pilar B:** la ruta confirmada a NASHUA se apoya en campañas reales. Una de las 4 campañas explicadas del día 1 es la falsa. No se ha vuelto a ejecutar nada.
 - **Comprobado:** 96 pruebas de `scoring` y `api` y 481 del portal. La memoria compila sin avisos (47 páginas de cuerpo).
 - **Archivos tocados:** en el código, `revision_campanas_v2.csv`, `f3_revision_fp.md`, `scoring/`, `docs/scenarios/apt29-day1.md`, ROADMAP, README, cuadro 05 de Grafana y cuatro textos del portal; aquí, Pilares A, B y C y los anexos de revisión y del Pilar B.
+
+### 2026-12-20 (9) — Mejora de F6, paso 5d: la lista de alertas en el portal
+- **Con qué/quién:** Javier (aprobó el paso); Claude Code (código, comprobación y esta entrada).
+- **Hecho:** sección Alertas (`/alertas`), la primera del portal que lee la API. Dos órdenes, filtros de captura y nivel, y el motivo del puesto de cada fila.
+- **Casi empate dentro de un equipo:** no se cambia la variedad. Un aviso lo dice y manda a mirar el nivel.
+- **Sin la API** se enseña una copia fechada de las mismas 1.040 filas (`python -m api.exportar_portal`), y la página lo dice.
+- **Añadido a la API:** `GET /api/alerts/datasets`, para poder abrir la lista por captura.
+- **Comprobado:** la copia y la API dan lo mismo en los dos órdenes y con filtros. Pasan 509 pruebas del portal y el recorrido en navegador a tres anchos.
+- **Pendiente en F8:** que Incidentes lea la API; hasta entonces no se puede pasar de una fila a su incidente.
+- **No se ha tocado** la memoria ni la puntuación.
+- **Archivos tocados:** `api/{main,datos,modelos,test_api,exportar_portal}.py`, `frontend/src/api/{alertas,fuente}.ts`, `frontend/src/paginas/alertas/`, la navegación del portal, `eval/portal/`, `scoring/{mejoras,model}.md`, `docs/ROADMAP.md`.
