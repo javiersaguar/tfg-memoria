@@ -57,7 +57,7 @@
 
 ## 4. Estado actual
 > **A 20-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 sin
-> empezar. F8 con las pantallas hechas; Alertas e Incidentes leen ya la API. Memoria: 47 páginas de cuerpo de 60, con F6 y el orden de las alertas.
+> empezar. F8 con las pantallas hechas; Alertas, Incidentes y los indicadores de Situación leen ya la API. Memoria: 47 páginas de cuerpo de 60, con F6 y el orden de las alertas.
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
 > **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), ML-4 y FA.
@@ -2184,3 +2184,14 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **No se ha tocado** la puntuación, las reglas del grafo, la API ni la memoria.
 - **Siguiente en F8:** los indicadores de Situación desde `/api/stats/overview` (MVF, punto 4), con el visto bueno de Javier.
 - **Archivos tocados:** `api/exportar_portal.py`, `eval/portal/`, `frontend/src/api/{rutas,contrato}.ts`, `frontend/src/paginas/incidentes/`, `frontend/e2e/portal.spec.ts`, `docs/ROADMAP.md`.
+
+### 2026-12-20 (13) — F8: los indicadores de Situación, desde la API (MVF, punto 4)
+- **Con qué/quién:** Javier (aprobó el paso); Claude Code (código, comprobación y esta entrada).
+- **Hecho:** la fila de arriba de Situación enseña toda la detección actual: 69 incidentes en 50 capturas, 6.927 alertas (609 son evidencia de algún incidente) y 3.560.644 eventos guardados. También, cuántos incidentes son de severidad alta o crítica (63), cuántos tienen grafo (10) y el reparto por patrón. Sin la API sale una copia y se dice.
+- **Antes** esa fila tenía cifras de octubre (12 campañas, 530.401 eventos, reducción del 99,1 % solo en P1). La reducción y las variantes de LSASS siguen en Evaluación; las técnicas observadas, en la matriz ATT&CK.
+- **No se calcula una «reducción» nueva:** la mayoría de las alertas no acaba en ningún incidente, así que 6.927 → 69 no mediría eso. Tampoco se dividen alertas entre eventos, porque los eventos de las capturas atómicas no se guardaron.
+- **Siguen con octubre** los paneles de APT29 day1, debajo. Ahora tienen su propio título y lo dicen.
+- **Comprobado:** con la API y sin ella. 650 pruebas unitarias del portal, 22 de la API y 92 en navegador (4 omitidas). Todo el contenido cabe en 1440 × 900.
+- **Visto y no tocado:** la página Proyecto tiene las fases a 23-09 y da por pendientes F5 y F6. En móvil, Situación se sale unos 275 px a lo ancho; ya pasaba antes.
+- **Siguiente:** F7, la evaluación, que es lo que falta para el punto 5 del MVF. Paso a paso y con el visto bueno de Javier.
+- **Archivos tocados:** `api/exportar_portal.py`, `eval/portal/`, `frontend/src/api/{resumen,situacion}.ts`, `frontend/src/paginas/situacion/`, `frontend/src/componentes/shell/`, `docs/ROADMAP.md`.
