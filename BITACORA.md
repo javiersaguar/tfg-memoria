@@ -57,7 +57,7 @@
 
 ## 4. Estado actual
 > **A 20-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 sin
-> empezar. F8 con las pantallas hechas; solo la de Alertas lee ya la API. Memoria: 47 páginas de cuerpo de 60, con F6 y el orden de las alertas.
+> empezar. F8 con las pantallas hechas; Alertas e Incidentes leen ya la API. Memoria: 47 páginas de cuerpo de 60, con F6 y el orden de las alertas.
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
 > **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), ML-4 y FA.
@@ -2145,3 +2145,17 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Pendiente en F8:** que Incidentes lea la API; hasta entonces no se puede pasar de una fila a su incidente.
 - **No se ha tocado** la memoria ni la puntuación.
 - **Archivos tocados:** `api/{main,datos,modelos,test_api,exportar_portal}.py`, `frontend/src/api/{alertas,fuente}.ts`, `frontend/src/paginas/alertas/`, la navegación del portal, `eval/portal/`, `scoring/{mejoras,model}.md`, `docs/ROADMAP.md`.
+
+### 2026-12-20 (10) — F8: Incidentes lee la API, con prioridad y desglose
+- **Con qué/quién:** Javier (aprobó el paso y sus tres decisiones); Claude Code (código, comprobación y esta entrada).
+- **Hecho:** `/incidentes` enseña los 69 incidentes de F6 con su puesto y su puntuación. Al elegir uno se ve cuánto suma cada factor, con qué evidencia, si es observado, derivado o sintético, y qué factores no tienen dato.
+- **Dos listas:** 10 con cobertura 1,0 y 59 con 0,4. La puntuación solo se compara dentro de cada una.
+- **Las demás pantallas siguen con las 12 campañas de octubre**, y cada lista lo dice. Sus enlaces llevan al incidente actual: 11 de 12 tienen equivalente. La segunda campaña de SCRANTON (03:10) ya no se detecta, y su enlace abre la lista con un aviso.
+- **Los 16 falsos no se marcan en la lista.** Se dice en Notas, junto con que no está demostrado que este orden sea mejor que el de la severidad.
+- **De una alerta a su incidente**, y también al revés: `/alertas?incidente=<id>` enseña solo sus filas.
+- **Sin la API** se enseña una copia fechada de los 69 (`python -m api.exportar_portal`).
+- **Cambia el guion del modo presentación:** el paso de incidentes decía 12 campañas y ahora dice 69.
+- **Comprobado:** la copia y la API dan lo mismo en el orden, los resúmenes y los 69 desgloses. Pasan 529 pruebas del portal y el recorrido en navegador a tres anchos.
+- **No se ha tocado** la memoria, la puntuación ni la API.
+- **Siguiente en F8:** la ruta de ataque en el detalle (MVF, punto 3) y los indicadores de Situación (punto 4).
+- **Archivos tocados:** `api/exportar_portal.py`, `eval/portal/incidentes.jsonl`, `frontend/src/api/{prioridad,contrato,copia,alertas}.ts`, `frontend/src/paginas/{incidentes,alertas}/`, textos de las demás pantallas, `docs/ROADMAP.md`.
