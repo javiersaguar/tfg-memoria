@@ -2126,3 +2126,11 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **NASHUA (`585dd855…`): falsa, categoría M.** Su acceso a LSASS es un `Get-Process` remoto que abre 120 procesos, una vez cada uno. Evidencia en `scoring/mejoras.md`.
 - **Sin aplicar todavía:** la etiqueta y las cifras de F3, F6 y la memoria siguen contándola como real.
 - **Archivos tocados:** `Memoria/main.tex`; en el código, `scoring/mejoras.md`.
+
+### 2026-12-20 (8) — NASHUA marcada como falsa y cifras recalculadas
+- **Con qué/quién:** Javier (aprobó aplicarlo); Claude Code (recálculo, documentos, memoria y esta entrada).
+- **Qué cambia:** F3 pasa de 18 a 19 campañas falsas de 55 (precisión de 0,67 a 0,65; intervalo de 0,52 a 0,77). En F6 quedan 53 reales y 16 falsas, y el AUC de la puntuación baja de 0,68 a 0,65 (severidad, 0,58). La conclusión no cambia: no se demuestra que ordene mejor.
+- **Transición bidireccional de P1:** se rehizo P1 con y sin ella. Solo añade la campaña de NASHUA, que es falsa, y 2 evidencias de 19 en la máquina virtual propia. **El patrón se queda igual** y la memoria lo dice; se revisará en una posible v3.
+- **Pilar B:** la ruta confirmada a NASHUA se apoya en campañas reales. Una de las 4 campañas explicadas del día 1 es la falsa. No se ha vuelto a ejecutar nada.
+- **Comprobado:** 96 pruebas de `scoring` y `api` y 481 del portal. La memoria compila sin avisos (47 páginas de cuerpo).
+- **Archivos tocados:** en el código, `revision_campanas_v2.csv`, `f3_revision_fp.md`, `scoring/`, `docs/scenarios/apt29-day1.md`, ROADMAP, README, cuadro 05 de Grafana y cuatro textos del portal; aquí, Pilares A, B y C y los anexos de revisión y del Pilar B.

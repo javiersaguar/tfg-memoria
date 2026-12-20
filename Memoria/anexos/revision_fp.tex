@@ -73,7 +73,7 @@ y se medirá por separado. La Tabla~\ref{tab:revision-fp} detalla los 22 casos.
 
 \section*{Campañas falsas fuera de los 22 candidatos}
 
-Hay dos más, en patrones que sí se esperaban y que por eso no eran candidatas:
+Hay tres más, en patrones que sí se esperaban y que por eso no eran candidatas:
 \begin{itemize}
     \item \textbf{P1 en APT29 (R)}: solo las dos alertas de arranque de \texttt{csrss} y
     \texttt{wininit}.
@@ -81,5 +81,10 @@ Hay dos más, en patrones que sí se esperaban y que por eso no eran candidatas:
     \texttt{gatherNetworkInfo.vbs}, sobre claves de Winlogon y de la red inalámbrica. La regla salta
     por el nombre de las claves. Dos segundos antes, otra regla identifica el guion como
     reconocimiento.
+    \item \textbf{P1 en NASHUA, APT29 (M)}: un \texttt{Get-Process} remoto por WinRM. El proceso
+    \texttt{wsmprovhost.exe} abre 120 procesos en un segundo, una vez cada uno y con el mismo permiso
+    (\texttt{0x1f3fff}), y LSASS es uno de ellos, como en el caso 6. La supuesta limpieza es el explorador de
+    Windows borrando una clave del registro casi cinco minutos después. El plan de emulación no incluye robo
+    de credenciales en ese equipo. P2 sí detecta el salto, y su campaña es real.
 \end{itemize}
-En total, 18 de las 55 campañas son falsas: 11 M y 7 R.
+En total, 19 de las 55 campañas son falsas: 12 M y 7 R.

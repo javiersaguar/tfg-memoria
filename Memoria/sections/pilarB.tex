@@ -99,6 +99,10 @@ vulnerabilidad del controlador, marcado como no observado y apoyado en un dato s
 La v2 se ajustó después de ver el segundo día, y no hay un tercer escenario donde validarla. \textbf{La
 cifra de referencia sobre cómo generalizan las reglas es el 3 de 6 de la v1.}
 
+El razonador toma las campañas tal como las da el detector. Una de las cuatro del primer día, el robo de
+credenciales en NASHUA, es falsa (Sección~\ref{sec:pilarA-evaluacion}), y con ella una de las siete aplicaciones
+confirmadas. Las otras tres son reales, y la ruta confirmada hasta ese equipo no depende de ella.
+
 \subsection{Analítica de grafos}
 
 Sobre la red observada, el controlador de dominio es el nodo más central los dos días, y el equipo de
@@ -161,7 +165,8 @@ y se indica en qué equipo o con qué cuenta. Nada llega al analista sin su deri
 dos escenarios en el orden en que se detectaron sus campañas (ocho transiciones, un caso de estudio):
 \begin{itemize}
     \item \textbf{El paso siguiente real estaba entre los factibles en 6 de 8 transiciones.} Las otras
-    dos son repeticiones que no cambian el estado del adversario.
+    dos son repeticiones que no cambian el estado del adversario, y una es la campaña falsa de NASHUA:
+    sin ella, son 6 de 7.
     \item El modelo, solo, predice mal ese paso: cuando la técnica era nueva la tenía en los puestos
     43, 18 y 151 de 222. Tras la verificación queda en los puestos 2, 2 y 4, pero entre tres o cuatro
     opciones factibles.

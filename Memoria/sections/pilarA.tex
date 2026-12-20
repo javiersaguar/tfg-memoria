@@ -156,15 +156,17 @@ equipo SCRANTON pasa de 308 alertas a 3.
 
 \textbf{La transición es bidireccional}: basta con que una de sus dos evidencias sea de
 credenciales, de modo que valen tanto «preparación $\rightarrow$ credenciales» como
-«credenciales $\rightarrow$ limpieza». Con la versión unidireccional se perdía el equipo
-NASHUA, donde la limpieza llega después del único acceso a credenciales. La ventana es de
+«credenciales $\rightarrow$ limpieza». Se adoptó para recuperar una campaña en el equipo NASHUA que
+después resultó falsa (Sección~\ref{sec:pilarA-evaluacion}). Rehecho P1 sin ella, esa campaña es la única
+que desaparece en todo el corpus. Se mantiene porque el orden es razonable y quitarla sería ajustar
+con datos ya vistos, pero \textbf{ningún robo real la ha necesitado}. La ventana es de
 10 minutos, el doble del núcleo observado en APT29 (4\,min 47\,s entre la descarga de la
 herramienta y el acceso a LSASS).
 
 La confianza se \textbf{descompone en factores}: 0,40 por el ancla, más 0,25 si hay acceso a
 LSASS, 0,20 si hay volcado a disco, 0,10 si hay ejecución de la herramienta y 0,15 si hay
 limpieza, con un máximo de 1. El resultado son \textbf{11 campañas}: una en cada una de
-las siete capturas de robo de credenciales, dos en SCRANTON y una en NASHUA dentro
+las siete capturas de robo de credenciales, dos en SCRANTON y una en NASHUA (falsa) dentro
 de APT29, y la captura atómica. La confianza oscila entre 0,50 (la captura de Mimikatz, solo
 ancla y contexto) y 0,95 (las variantes con acceso a LSASS y fichero de volcado).
 
@@ -381,9 +383,13 @@ captura de Mimikatz.}
 \label{tab:fp-pilarA}
 \end{table}
 
-A nivel de campaña, 18 de las 55 son falsas: 11 por confusión de patrón, contando la de la captura
-de Mimikatz, y 7 por ruido. La \textbf{precisión por campaña es de 0,67} (intervalo del 95\,\%: 0,54
-a 0,78). Los errores no se reparten al azar, sino que se
+La otra campaña falsa de APT29 se encontró en diciembre, en NASHUA. El adversario entra por WinRM y lista los
+procesos para ver qué usuarios tienen sesión. Esa orden abre 120 procesos en un segundo, todos con el mismo
+permiso, y LSASS es uno más: es movimiento lateral, no robo de credenciales.
+
+A nivel de campaña, 19 de las 55 son falsas: 12 por confusión de patrón, contando la de NASHUA y la de la
+captura de Mimikatz, y 7 por ruido. La \textbf{precisión por campaña es de 0,65} (intervalo del 95\,\%: 0,52
+a 0,77). Los errores no se reparten al azar, sino que se
 concentran en \textbf{cuatro reglas} cuya etiqueta ATT\&CK describe la técnica posible y no
 la ocurrida. Como los patrones razonan sobre esas etiquetas, heredan el error.
 

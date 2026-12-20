@@ -55,8 +55,9 @@ activo, 10 sobre 10), la proximidad (no queda ningún paso sin confirmar) y la e
 \label{sec:pilarC-evaluacion}
 
 \medskip\noindent\textbf{Protocolo}, fijado antes de calcular ninguna puntuación. La pregunta es si las
-campañas reales quedan por encima de las falsas. Hay 54 reales y 15 falsas, según la verdad conocida y
-la revisión manual. Se compara con la severidad (línea base B3) usando solo los dos factores que tienen
+campañas reales quedan por encima de las falsas. Hay 53 reales y 16 falsas, según la verdad conocida y
+la revisión manual. Una de ellas, la de NASHUA, se marcó como falsa después de la primera medición, y las
+cifras se recalcularon: el AUC de la puntuación bajó de 0,68 a 0,65. Se compara con la severidad (línea base B3) usando solo los dos factores que tienen
 las 69. La medida es el AUC, la probabilidad de que una campaña real quede por encima de una falsa. Los
 intervalos se obtienen remuestreando conjuntos de datos enteros \cite{efron1993}, y los empates se
 resuelven con su valor esperado.
@@ -68,20 +69,20 @@ resuelven con su valor esperado.
 \hline
 \textbf{Orden} & \textbf{AUC [IC 95\,\%]} & \textbf{Diferencia con B3} & \textbf{P@10} & \textbf{P@20} & \textbf{Valores} \\
 \hline
-B3: severidad & 0,58 [0,48, 0,70] & --- & 0,91 & 0,84 & 4 \\
-Solo confianza & 0,65 [0,53, 0,78] & $+0{,}07$ [$-0{,}12$, $0{,}26$] & 0,90 & 0,90 & 11 \\
-Solo avance táctico & 0,62 [0,47, 0,76] & $+0{,}04$ [$-0{,}17$, $0{,}23$] & 0,83 & 0,86 & 7 \\
-\textbf{Pesos iguales} & \textbf{0,68 [0,55, 0,83]} & $\mathbf{+0{,}10}$ [$-0{,}10$, $0{,}31$] & 0,80 & 0,85 & 26 \\
+B3: severidad & 0,58 [0,48, 0,69] & --- & 0,90 & 0,83 & 4 \\
+Solo confianza & 0,63 [0,51, 0,75] & $+0{,}05$ [$-0{,}13$, $0{,}23$] & 0,90 & 0,85 & 11 \\
+Solo avance táctico & 0,59 [0,44, 0,74] & $+0{,}01$ [$-0{,}19$, $0{,}21$] & 0,80 & 0,83 & 7 \\
+\textbf{Pesos iguales} & \textbf{0,65 [0,51, 0,80]} & $\mathbf{+0{,}07}$ [$-0{,}13$, $0{,}27$] & 0,80 & 0,80 & 26 \\
 \hline
 \end{tabular}
-\caption{Orden de las 69 campañas. P@$k$: proporción de reales entre las $k$ primeras (al azar, 0,78).
+\caption{Orden de las 69 campañas. P@$k$: proporción de reales entre las $k$ primeras (al azar, 0,77).
 Valores: puntuaciones distintas que da cada orden.}
 \label{tab:pilarC-validacion}
 \end{table}
 
 \textbf{No se demuestra que la puntuación ordene mejor que la severidad.} El AUC es mayor, pero el
 intervalo de la diferencia incluye el cero, y en los diez primeros puestos es peor. Lo que sí aporta es
-deshacer los empates: 26 valores distintos frente a 4. Por patrón, funciona en P1 (0,85 frente a 0,56) y
+deshacer los empates: 26 valores distintos frente a 4. Por patrón, funciona en P1 (0,76 frente a 0,56) y
 no en P3 (0,47 frente a 0,67): las campañas falsas de P3 son sobre todo movimientos laterales leídos
 como escalada, y esa táctica puntúa más que la escalada. En P2 no hay ninguna falsa.
 
@@ -93,17 +94,19 @@ pesos exactos.
 \medskip\noindent\textbf{Caso de estudio.} En el segundo día de APT29, los dos primeros puestos son las dos
 campañas que tocan el controlador de dominio: el robo de credenciales en él y el salto que lo alcanza.
 La severidad no las distingue de otras 55. La criticidad separa esas dos campañas, la proximidad
-separa un día del otro y la explotabilidad no ordena nada: va de 0,9939 a 0,9981.
+separa un día del otro y la explotabilidad no ordena nada: va de 0,9939 a 0,9981. El primer día muestra
+el límite: la campaña falsa de NASHUA queda segunda de cuatro, por encima de dos reales. \textbf{La puntuación
+no corrige una detección equivocada.}
 
 Cinco límites acotan estas cifras:
 \begin{itemize}
-    \item Con 15 campañas falsas, solo se podría demostrar una diferencia grande.
-    \item Diez de esas 15 son ataques reales leídos con el patrón equivocado, y solo cinco son ruido. La
+    \item Con 16 campañas falsas, solo se podría demostrar una diferencia grande.
+    \item Once de esas 16 son ataques reales leídos con el patrón equivocado, y solo cinco son ruido. La
     prueba mide sobre todo la confusión entre patrones, no si el ataque queda por encima de la
     actividad normal. Esto último se mide, alerta a alerta, en la Sección~\ref{sec:pilarC-alertas}.
     \item Distinguir lo real de lo falso es solo una parte de priorizar. La otra, ordenar las reales por
     su gravedad, no se ha medido: no hay una gravedad de referencia independiente de los factores.
-    \item Las diez campañas con grafo son todas reales y pertenecen a dos ataques. Los factores de
+    \item De las diez campañas con grafo, nueve son reales, y todas pertenecen a dos ataques. Los factores de
     contexto solo se apoyan en la sensibilidad y en el caso de estudio.
     \item La revisión manual la hizo el autor, como en el Pilar~A.
 \end{itemize}
@@ -153,7 +156,7 @@ las dos señales ordenan casi perfecto.
 
 \medskip\noindent\textbf{Dónde se usa.} Solo para ordenar alertas. Como factor de las campañas no aporta
 nada, porque los patrones ya exigen varias reglas distintas y casi todas tendrían el valor máximo: el AUC de la
-Tabla~\ref{tab:pilarC-validacion} bajaría de 0,68 a 0,65. La puntuación de los incidentes no cambia.
+Tabla~\ref{tab:pilarC-validacion} bajaría de 0,65 a 0,62. La puntuación de los incidentes no cambia.
 
 \medskip\noindent\textbf{Repeticiones en una fila.} La variedad falla ante un ataque largo y monótono, como
 la exfiltración por DNS de dos de los escenarios, que repite la misma alerta durante días. Por eso las
