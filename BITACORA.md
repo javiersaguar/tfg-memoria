@@ -2159,3 +2159,16 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **No se ha tocado** la memoria, la puntuación ni la API.
 - **Siguiente en F8:** la ruta de ataque en el detalle (MVF, punto 3) y los indicadores de Situación (punto 4).
 - **Archivos tocados:** `api/exportar_portal.py`, `eval/portal/incidentes.jsonl`, `frontend/src/api/{prioridad,contrato,copia,alertas}.ts`, `frontend/src/paginas/{incidentes,alertas}/`, textos de las demás pantallas, `docs/ROADMAP.md`.
+
+### 2026-12-20 (11) — Demo Lab, D3: pantalla del ataque y mando rehechos para la defensa
+- **Con qué/quién:** Javier (pidió un diseño más limpio, pensado para su uso, y animaciones suaves); Codex (primera versión del mando y de la pantalla); Claude Code (rediseño, comprobación y esta entrada).
+- **Pantalla:** mapa a todo el ancho y debajo una sola idea por hito: qué pasa, cómo lo sabemos y por qué importa. Letra para verse de lejos, 2D o 3D, claro u oscuro.
+- **Mando:** lo que hay en pantalla, lo que viene después y un botón grande. Empieza en avance manual.
+- **Animaciones:** de una sola pasada y en el orden del ataque. Volver atrás tarda menos de 0,4 s. Con movimiento reducido no se mueve nada.
+- **Excepción de color:** la demo usa un fondo más claro que el portal, porque se ve en proyector y en vídeo.
+- **Cambios en piezas comunes del portal:** iconos de activos en un fichero propio, tamaños relativos en la ficha del activo, y maqueta 3D con modo de solo lectura y modo ligero sin tarjeta gráfica.
+- **Comprobado:** pruebas del servidor, del mando y de la pantalla compilada, y 104 unitarias. Recorrido del portal en navegador: 89 bien y 4 omitidas, con límites de tiempo ampliados porque el portátil iba lento.
+- **No se ha tocado** la puntuación, la API ni la memoria.
+- **Pendiente:** ensayo con un móvil y otro portátil reales en la red de la defensa.
+- **Siguiente:** la ruta de ataque en el detalle del incidente (MVF, punto 3), con el visto bueno de Javier.
+- **Archivos tocados:** `demo/remote/`, `frontend/src/paginas/demo/`, `frontend/src/paginas/conciencia/{iconos,webgl}.ts`, `frontend/src/paginas/conciencia/{GrafoOrganizacion,Maqueta3D}.tsx`, `docs/demo/{d2,README,recordly}.md`, `docs/ROADMAP.md`.
