@@ -2172,3 +2172,15 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Pendiente:** ensayo con un móvil y otro portátil reales en la red de la defensa.
 - **Siguiente:** la ruta de ataque en el detalle del incidente (MVF, punto 3), con el visto bueno de Javier.
 - **Archivos tocados:** `demo/remote/`, `frontend/src/paginas/demo/`, `frontend/src/paginas/conciencia/{iconos,webgl}.ts`, `frontend/src/paginas/conciencia/{GrafoOrganizacion,Maqueta3D}.tsx`, `docs/demo/{d2,README,recordly}.md`, `docs/ROADMAP.md`.
+
+### 2026-12-20 (12) — F8: la ruta de ataque en el detalle del incidente (MVF, punto 3)
+- **Con qué/quién:** Javier (aprobó el paso); Claude Code (código, comprobación y esta entrada).
+- **Hecho:** el detalle enseña hasta dónde puede llegar el ataque: una ruta por activo, con sus pasos en palabras. Cada paso está confirmado por una detección, con enlace a su incidente, o es solo posible. Los que usan la vulnerabilidad sintética lo dicen.
+- **Alcance real:** solo 10 de los 69 incidentes tienen grafo (los dos días de APT29). En los otros 59 la página lo dice. Las rutas son de todo el ataque, no de un incidente. La campaña falsa de NASHUA no confirma ningún paso.
+- **Si falta Neo4j pero no ClickHouse:** solo las rutas vienen de la copia, con un aviso.
+- **Arreglado de paso:** el detalle era más alto que la pantalla y había que bajar toda la lista para verlo entero. Ahora se desplaza solo.
+- **Comprobado:** con la API, sin ella y con Neo4j inaccesible. 644 pruebas unitarias del portal, 22 de la API y recorrido en navegador a tres anchos.
+- **Visto y no tocado:** en móvil la página de Incidentes se sale unos 105 px a lo ancho, por la cabecera y los filtros. Ya pasaba antes.
+- **No se ha tocado** la puntuación, las reglas del grafo, la API ni la memoria.
+- **Siguiente en F8:** los indicadores de Situación desde `/api/stats/overview` (MVF, punto 4), con el visto bueno de Javier.
+- **Archivos tocados:** `api/exportar_portal.py`, `eval/portal/`, `frontend/src/api/{rutas,contrato}.ts`, `frontend/src/paginas/incidentes/`, `frontend/e2e/portal.spec.ts`, `docs/ROADMAP.md`.
