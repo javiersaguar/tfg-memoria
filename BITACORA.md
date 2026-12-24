@@ -56,8 +56,8 @@
 - **Autoría (REGLA ESTRICTA):** todos los commits son exclusivamente de Javier Saguar <javisaguarantona@gmail.com>. **Ningún agente de IA debe figurar como autor ni co-autor**: prohibido añadir `Co-Authored-By`, "Generated with", "Assisted by" o cualquier atribución similar en mensajes de commit, PRs o código. Ninguna IA debe ejecutar `git commit`/`git push` de forma autónoma; los comandos se proponen y los ejecuta Javier. Guardián técnico: hook `.githooks/commit-msg` (activar tras clonar con `git config core.hooksPath .githooks`).
 
 ## 4. Estado actual
-> **A 20-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 sin
-> empezar. F8 con las pantallas hechas; Alertas, Incidentes y los indicadores de Situación leen ya la API. Memoria: 47 páginas de cuerpo de 60, con F6 y el orden de las alertas.
+> **A 24-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 con protocolo revisado y consolidación reproducida.
+> La herramienta se llama **Zenit**. En F8, Alertas, Incidentes y los indicadores de Situación leen ya la API. Memoria: 47 páginas de cuerpo de 60, con F6 y el orden de las alertas.
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
 > **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), ML-4 y FA.
@@ -2207,3 +2207,13 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Para la memoria, más adelante:** el capítulo de resultados describe todavía la B4 antigua y las métricas del plan inicial. La sección de ML-1 debería decir en el texto principal que la etiqueta son las alertas de las reglas; ahora solo lo dice el anexo.
 - **Siguiente:** que Javier lea el protocolo. Después, paso 2: reunir lo ya medido en un comando.
 - **Archivos tocados:** `docs/evaluation-protocol.md`, `docs/ROADMAP.md`.
+
+### 2026-12-24 — Zenit y consolidación de F7
+- **Con qué/quién:** Javier y Codex.
+- **Objetivo:** revisar el protocolo y reproducir los resultados de partida. Renovar la identidad visual sin interferir en las correcciones del portal.
+- **Hecho:** P1–P3 y verificación de ML-1 histórico, ML-2, ML-3, Datalog y prioridad de campañas. Repetición con la misma huella. En las 110 capturas comunes la precisión estricta pasa de 36/55 a 43/58. La reducción global pasa del 12,23 % al 7,91 %. De las 1.622 alertas nuevas, 1.605 corresponden a una regla de antivirus y ninguna se agrupa en campaña.
+- **Decisiones:** separar la v2 ampliada (53/69) de las 110 capturas de F3. Los once errores de patrón con actividad maliciosa siguen penalizando la precisión principal. COMISET mide volumen observado. La herramienta se llama Zenit, con Z plegada en el portal y la demo.
+- **Comprobado:** 99 pruebas de Python, 126 del portal, compilación del portal y de la demo, prueba del mando con la pantalla 2D y 3D. Sin cambios en la detección ni en las tablas.
+- **Problemas / pendiente:** el inventario de APT3 encuentra 223.563 líneas JSON y 79 sin el campo principal del segundo formato. Su uso como reserva aún está por validar. Faltan siete confirmaciones y la revisión independiente. El segundo revisor está por confirmar.
+- **Siguiente paso:** revisar la consolidación y fijar las etiquetas de referencia antes de medir P4, ML-1, la prioridad por presupuesto y el rendimiento.
+- **Archivos tocados:** `docs/{evaluation-protocol,f7-consolidacion,ROADMAP}.md`, programas y resultados en `eval/`, marca en `frontend/` y títulos de `demo/remote/`, más esta bitácora.
