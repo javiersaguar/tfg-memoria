@@ -56,7 +56,7 @@
 - **Autoría (REGLA ESTRICTA):** todos los commits son exclusivamente de Javier Saguar <javisaguarantona@gmail.com>. **Ningún agente de IA debe figurar como autor ni co-autor**: prohibido añadir `Co-Authored-By`, "Generated with", "Assisted by" o cualquier atribución similar en mensajes de commit, PRs o código. Ninguna IA debe ejecutar `git commit`/`git push` de forma autónoma; los comandos se proponen y los ejecuta Javier. Guardián técnico: hook `.githooks/commit-msg` (activar tras clonar con `git config core.hooksPath .githooks`).
 
 ## 4. Estado actual
-> **A 24-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 con protocolo, consolidación y cobertura por subpaso reproducidas. Revisión humana pendiente.
+> **A 24-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 con consolidación, P4, P5 y P9 reproducidas. Quedan la revisión humana, la decisión sobre APT3, P10 y el informe.
 > La herramienta se llama **Zenit**. En F8, Alertas, Incidentes y los indicadores de Situación leen ya la API. Memoria: 47 páginas de cuerpo de 60, con F6 y el orden de las alertas.
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
@@ -2227,3 +2227,13 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Marca.** La nueva Z de Zenit tiene una silueta plana con corte central y colores para fondo claro y oscuro. Se verificaron portal, demo, navegación y favicon.
 - **Pendiente.** Recoger las revisiones humanas por separado y adjudicar tras medir el acuerdo si hay dos personas. P5, P9 por presupuesto y P10 siguen fuera de este paso. APT3 permanece en reserva provisional.
 - **Archivos.** En el repositorio de código, `docs/f7-subpasos.md`, `docs/ROADMAP.md`, `eval/` y `frontend/`. Esta entrada actualiza también el estado del apartado 4.
+
+### 2026-12-24 — F7, paso 4 · ML-1 y prioridad por presupuesto
+
+- **Objetivo.** Comprobar si ML-1 añade detecciones a igualdad de carga y qué orden de la cola permite ver más hitos de APT29 con el mismo número de filas.
+- **P5.** Se calibró la unión con Sigma en 440 ventanas de COMISET de 15 equipos, puntuando cada equipo por separado con los demás. El ajuste principal usa todos. El filtro adicional de indicios de F2 solo deja 36 ventanas de 11 equipos y se informa aparte. Se usaron 200 árboles y diez semillas por modelo, con control de volumen.
+- **Resultado.** En la VM, con nivel medio, Sigma y la combinación con ML-1 avisan en 4/4 ventanas de prueba. Entre las 65 de referencia se pasa de 3 a 58. Con nivel alto se pasa de 1 a 57 y se ganan dos ventanas de APT29 del segundo día. Ninguna mejora se sostiene al exigir el mismo coste externo. Se mantiene ML-1 como señal experimental.
+- **Matiz.** En la ventana de T1055 las tres alertas de nivel medio o superior se refieren a otra técnica y llegan después del intento bloqueado. Solo tres de las cuatro técnicas presentan alarma con técnica padre coincidente dentro de los intervalos del manifiesto. El 4/4 mide coincidencia por ventana.
+- **P9.** Sobre las 67 y 74 filas se comparó la esperanza de hitos distintos al revisar 5, 10, 20 o 50 filas por día. La severidad supera a la variedad en seis de ocho cortes. La variedad gana con 10 y 50 filas del primer día. Los presupuestos se solapan y solo hay dos escenarios.
+- **Comprobado.** Tres ejecuciones idénticas con cinco, cuatro y seis procesos, 148 pruebas superadas y verificación de las salidas históricas de consolidación y P4. Las figuras y los CSV se regeneran con `.venv/bin/python -m eval.budgets` y se verifican con `--check`. Sin cambios en la detección, las tablas, el portal ni el trabajo de D4.
+- **Documentación.** `docs/f7-presupuestos.md`, `docs/f7-presupuestos-metodo.md`, `docs/ROADMAP.md`, programas y resultados en `eval/`. La revisión humana y APT3 quedan abiertas en el paso 3. P10 requiere un ensayo aislado y acordar previamente las tolerancias de tiempo y acumulación.
