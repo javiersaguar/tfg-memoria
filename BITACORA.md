@@ -56,7 +56,7 @@
 - **Autoría (REGLA ESTRICTA):** todos los commits son exclusivamente de Javier Saguar <javisaguarantona@gmail.com>. **Ningún agente de IA debe figurar como autor ni co-autor**: prohibido añadir `Co-Authored-By`, "Generated with", "Assisted by" o cualquier atribución similar en mensajes de commit, PRs o código. Ninguna IA debe ejecutar `git commit`/`git push` de forma autónoma; los comandos se proponen y los ejecuta Javier. Guardián técnico: hook `.githooks/commit-msg` (activar tras clonar con `git config core.hooksPath .githooks`).
 
 ## 4. Estado actual
-> **A 24-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 con protocolo revisado y consolidación reproducida.
+> **A 24-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 con protocolo, consolidación y cobertura por subpaso reproducidas. Revisión humana pendiente.
 > La herramienta se llama **Zenit**. En F8, Alertas, Incidentes y los indicadores de Situación leen ya la API. Memoria: 47 páginas de cuerpo de 60, con F6 y el orden de las alertas.
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
@@ -2217,3 +2217,13 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Problemas / pendiente:** el inventario de APT3 encuentra 223.563 líneas JSON y 79 sin el campo principal del segundo formato. Su uso como reserva aún está por validar. Faltan siete confirmaciones y la revisión independiente. El segundo revisor está por confirmar.
 - **Siguiente paso:** revisar la consolidación y fijar las etiquetas de referencia antes de medir P4, ML-1, la prioridad por presupuesto y el rendimiento.
 - **Archivos tocados:** `docs/{evaluation-protocol,f7-consolidacion,ROADMAP}.md`, programas y resultados en `eval/`, marca en `frontend/` y títulos de `demo/remote/`, más esta bitácora.
+
+### 2026-12-24 — F7, paso 3 y marca de Zenit
+- **Objetivo.** Evaluar cobertura por acción observable y preparar la revisión de etiquetas con las predicciones ocultas.
+- **Referencia.** Se fijaron los 140 subpasos de MITRE antes del cruce en `be8b155`. Seis están omitidos por inconsistencias de ejecución. Las ventanas y criterios se adaptaron a los originales de OTRF. Son datos retrospectivos usados en diseño y ajuste.
+- **Resultado.** De 134 candidatos, 51 tienen evidencia directa en origen, 49 se normalizan y 13 tienen alerta sobre el mismo registro. En nueve coincide la técnica padre. Cuatro llegan a campaña por alerta y otro por un registro de PowerShell. Retirar siete reglas del ejercicio no cambia los 13. En las 104 capturas del análisis complementario se cubren 102 de 190 pares captura y técnica padre.
+- **Revisión.** Contraste técnico de las 69 campañas con 28 compatibles, siete con señales de otro patrón y 34 dudosas. Seis de las siete ya tenían etiqueta M. Revisar la posible coexistencia de P1 y P2 en `e29e7a29b5`. De 48 alertas de COMISET, 39 son cambios de registro de tareas. Las etiquetas históricas y la precisión 53/69 se conservan.
+- **Validación.** Dos ejecuciones coincidentes. 139 pruebas de Python superadas, 21 de ellas de evaluación. El formulario local de 117 casos oculta predicciones, permite guardar y reanudar y calcula acuerdo después de recoger las respuestas. Faltan cinco referencias de dos campañas. No se publican datos originales ni la clave del lote.
+- **Marca.** La nueva Z de Zenit tiene una silueta plana con corte central y colores para fondo claro y oscuro. Se verificaron portal, demo, navegación y favicon.
+- **Pendiente.** Recoger las revisiones humanas por separado y adjudicar tras medir el acuerdo si hay dos personas. P5, P9 por presupuesto y P10 siguen fuera de este paso. APT3 permanece en reserva provisional.
+- **Archivos.** En el repositorio de código, `docs/f7-subpasos.md`, `docs/ROADMAP.md`, `eval/` y `frontend/`. Esta entrada actualiza también el estado del apartado 4.
