@@ -60,7 +60,7 @@
 > La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 47 páginas de cuerpo de 60, con F6 y el orden de las alertas.
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
-> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), ML-4 y FA.
+> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA.
 > Lo que sigue es el estado de julio a octubre y se conserva como historia.
 
 - **Fase:** **F2 CERRADA** (30-07-2026, con pendientes reubicados y anotados en el roadmap). **F3 (Pilar A, CEP) arrancando por F3.1.**
@@ -2272,3 +2272,10 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Incidencias.** Dos reglas concentran el 98,96 % de CALDERA. Una regla de Application se aplica a otros canales. Una campaña P1 de 3.306.151 bytes supera el límite de 1.048.576 del productor. Al ampliar el transporte solo en el banco se publica con 18.154 evidencias, sin vínculos a los registros anotados.
 - **Reproducción.** Dos series idénticas con Sigma y Flink aislado. Pasaron 352 pruebas de Python y 67 subpruebas. [Informe e instrucciones](https://github.com/javiersaguar/TFG-Ciberconciencia/blob/d1ffb03c1cf050c29f9e8eaad964d5283c8c66b0/docs/f7-apt3.md). Comprobación local con `.venv/bin/python -m eval.reserve.report --check` y ensayo completo con `bash eval/reserve/run.sh`.
 - **Pendiente de F7.** Revisión humana y adjudicación de las etiquetas históricas, informe final y traslado a la memoria. Estudiar el filtrado por canal y la publicación de evidencias voluminosas en una versión posterior.
+
+### 2026-12-25 — Extra FC · Aviso por correo de la situación
+
+- **Objetivo.** Dejar planificada, sin programarla, la idea de Javier de enviar por correo la situación de la amenaza, lo urgente y lo ya hecho.
+- **Decisiones.** Tres niveles independientes: redactar con plantilla y copiar, redactar con un modelo y enviar con un botón. Se empieza por el primero, que no necesita cuentas ni conexión. Las reglas siguen decidiendo las medidas y ningún correo sale sin que una persona lo vea. Javier autoriza a usar las claves de API de otro proyecto. No se han copiado ni consultado.
+- **Siguiente paso.** Ninguno antes del MVP.
+- **Archivos tocados.** `docs/ROADMAP.md` (fase FC), `BITACORA.md`.
