@@ -1,0 +1,151 @@
+/* Lienzo de 1920 × 1080 escalado a la ventana. Dos ambientes: de noche se cuenta el ataque y de día se
+   mide el trabajo. El azul es Zenit; el naranja, solo el atacante o un fallo. Línea continua: observado.
+   Línea discontinua: posible, sin confirmar. */
+:root {
+  --papel: #edf1f6; --noche: #0a111d; --tinta: #17212e; --pizarra: #4d5b6c; --tenue: #5f6f82; --linea: #cdd6e1; --velo: rgba(255, 255, 255, .62);
+  --acento: #3457eb; --ataque: #b8460f;
+  --texto: "Geist Variable", "Segoe UI", system-ui, sans-serif;
+  --titulos: "Fraunces Variable", Georgia, serif;
+  --mono: "JetBrains Mono Variable", Consolas, monospace;
+}
+.oscura, .portadilla, .notas, .indice, .presentador {
+  --papel: #0a111d; --tinta: #edf2fa; --pizarra: #b4c1d4; --tenue: #8797ae; --linea: rgba(180, 200, 230, .2); --velo: rgba(14, 23, 39, .78);
+  --acento: #88a4ff; --ataque: #ff9a5c;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--noche); font-family: var(--texto); color: var(--tinta); -webkit-font-smoothing: antialiased; }
+#raiz { height: 100%; }
+p { margin: 0; }
+
+.escenario { position: fixed; inset: 0; overflow: hidden; cursor: default; }
+.lienzo { width: 1920px; height: 1080px; position: absolute; left: 50%; top: 50%; transform-origin: center; }
+.capa, .lamina, .contenido { position: absolute; inset: 0; }
+.lamina { color: var(--tinta); }
+
+/* Fondo: la noche está siempre y el papel la cubre como un amanecer, desde abajo. */
+.fondo { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(120% 90% at 72% 40%, #142139 0%, #0d1626 46%, #0a111d 100%); }
+.fondo .papel { position: absolute; inset: 0; background: linear-gradient(180deg, #f1f4f8, #e9eef4); clip-path: circle(0% at 50% 118%); transition: clip-path 1.25s cubic-bezier(.65, 0, .35, 1); }
+.fondo.de-dia .papel { clip-path: circle(150% at 50% 118%); }
+/* En una pantalla más alta que ancha el círculo tiene que llegar más lejos para taparla entera. */
+@media (max-aspect-ratio: 1) { .fondo.de-dia .papel { clip-path: circle(185% at 50% 118%); } }
+.fondo.quieto .papel { transition: none; }
+.fondo canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Cromo: rótulo, número y capítulos. */
+.pregunta { position: absolute; left: 96px; top: 72px; font-size: 24px; font-weight: 500; color: var(--tenue); }
+.numero { position: absolute; right: 96px; top: 66px; font-family: var(--titulos); font-size: 30px; font-variant-numeric: tabular-nums lining-nums; color: var(--pizarra); }
+.numero small { font-size: 20px; color: var(--tenue); margin-left: 6px; }
+.capitulos { position: absolute; left: 96px; right: 96px; bottom: 38px; display: grid; gap: 14px; }
+.capitulo { display: flex; flex-direction: column; gap: 10px; }
+.capitulo span { font-size: 18px; color: var(--tenue); }
+.capitulo.activo span { color: var(--tinta); font-weight: 600; }
+.capitulo .pista { position: relative; height: 3px; background: var(--linea); overflow: hidden; border-radius: 2px; }
+.capitulo .pista i { position: absolute; inset: 0; background: var(--tenue); opacity: .55; transform-origin: left; transition: transform .6s cubic-bezier(.65, 0, .35, 1); }
+.capitulo.activo .pista i { background: var(--acento); opacity: 1; }
+
+/* Texto. */
+.titular { margin: 0; font-family: var(--titulos); font-size: 82px; line-height: 1.04; font-weight: 380; letter-spacing: -.024em; text-wrap: balance; font-variation-settings: "opsz" 144; padding-bottom: .08em; }
+.titular em { font-style: italic; font-weight: 440; color: var(--acento); }
+.texto { font-size: 30px; line-height: 1.42; color: var(--pizarra); text-wrap: pretty; }
+.texto b, .nota b { color: var(--tinta); font-weight: 600; }
+.nota { font-size: 24px; line-height: 1.42; color: var(--tenue); text-wrap: pretty; }
+.cifra { font-family: var(--titulos); font-size: 104px; font-weight: 340; letter-spacing: -.035em; line-height: 1; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; font-variation-settings: "opsz" 144; }
+.cifra.media { font-size: 72px; }
+.azul, .nota b.azul, .ancla b.azul { color: var(--acento); } .naranja, .nota b.naranja, .ancla b.naranja { color: var(--ataque); }
+.mono { font-family: var(--mono); font-size: 22px; line-height: 1.6; font-feature-settings: "calt" 0; }
+.caja { position: absolute; }
+.relevo { display: grid; }
+.relevo > * { grid-area: 1 / 1; }
+/* Sobre las partículas de noche, el texto lleva detrás su propia sombra del color del fondo. */
+.oscura .titular, .oscura .texto, .oscura .nota, .oscura .cifra { text-shadow: 0 0 22px rgba(10, 17, 29, .95), 0 0 6px rgba(10, 17, 29, .8); }
+
+.ancla { position: absolute; left: 0; top: 0; will-change: transform; white-space: nowrap; font-size: 24px; color: var(--pizarra); pointer-events: none; }
+.oscura .ancla { text-shadow: 0 0 10px #0a111d, 0 0 4px #0a111d; }
+.chapa { padding: 5px 14px 6px; border-radius: 8px; background: rgba(13, 22, 38, .86); }
+.ancla > div { translate: -50% -50%; }
+.ancla.izq > div { translate: 0 -50%; } .ancla.der > div { translate: -100% -50%; }
+.ancla b { color: var(--tinta); font-weight: 600; }
+.mundo { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.mundo svg { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: visible; }
+
+/* Tarjeta: superficie lisa con borde fino. */
+.tarjeta { background: var(--velo); border: 1px solid var(--linea); border-radius: 14px; }
+.campo { display: grid; grid-template-columns: 250px 1fr; gap: 24px; padding: 9px 0; }
+.campo + .campo { border-top: 1px solid var(--linea); }
+.campo span { color: var(--tenue); }
+
+/* Tabla de trabajos. */
+.trabajo { position: absolute; left: 96px; right: 96px; height: 82px; display: grid; grid-template-columns: 330px 500px 420px 1fr; align-items: center; font-size: 27px; color: var(--pizarra); }
+.trabajo b { font-weight: 600; color: var(--tinta); }
+.trabajo.cabecera { font-size: 22px; color: var(--tenue); height: 44px; }
+.trabajo.nuestro b, .trabajo.nuestro { color: var(--acento); font-weight: 600; }
+.filete { position: absolute; left: 96px; right: 96px; height: 1px; background: var(--linea); transform-origin: left; }
+
+.nodo { position: absolute; width: 270px; translate: -50% 0; text-align: center; font-size: 23px; line-height: 1.34; color: var(--pizarra); text-wrap: balance; }
+.nodo b { display: block; margin-bottom: 8px; font-size: 27px; font-weight: 600; color: var(--tinta); line-height: 1.2; }
+.nodo-n { position: absolute; translate: -50% -50%; font-family: var(--titulos); font-size: 46px; color: var(--acento); font-variant-numeric: lining-nums; }
+
+.lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.lista li { padding: 20px 0; font-size: 28px; line-height: 1.36; color: var(--pizarra); }
+.lista li + li { border-top: 1px solid var(--linea); }
+.lista b { display: block; font-size: 32px; font-weight: 600; color: var(--tinta); }
+
+.pantalla { position: absolute; overflow: hidden; border-radius: 16px; border: 1px solid rgba(180, 200, 230, .28); box-shadow: 0 50px 120px -40px rgba(0, 0, 0, .85); background: #0f1622; }
+.pantalla img { display: block; width: 100%; height: 100%; transform-origin: 0 0; }
+.boton { display: inline-block; padding: 14px 24px; border-radius: 10px; background: var(--acento); color: #0a111d; font-size: 24px; font-weight: 600; text-decoration: none; text-shadow: none; }
+.boton:focus-visible, .indice button:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
+
+.regla { font-family: var(--mono); font-size: 24px; line-height: 1.7; white-space: pre; color: var(--pizarra); font-feature-settings: "calt" 0; }
+.regla i { font-style: normal; color: var(--acento); } .regla u { text-decoration: none; color: var(--ataque); }
+
+.contador { display: inline-grid; }
+.contador > * { grid-area: 1 / 1; }
+.contador .reserva { visibility: hidden; }
+.mascara { display: inline-block; overflow: hidden; vertical-align: top; padding: .06em .04em .16em; margin: -.06em -.04em -.16em; }
+.mascara i { display: inline-block; font-style: inherit; }
+.lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Rótulo de capítulo, sobre las partículas en vuelo. */
+.portadilla { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #edf2fa; }
+.portadilla::before { content: ""; position: absolute; inset: 180px 0; background: radial-gradient(closest-side, rgba(10, 17, 29, .92), rgba(10, 17, 29, .7) 55%, transparent); }
+.portadilla > * { position: relative; }
+.portadilla small { font-family: var(--titulos); font-size: 44px; color: var(--acento); }
+.portadilla b { font-family: var(--titulos); font-style: italic; font-weight: 380; font-size: 168px; line-height: 1.1; letter-spacing: -.025em; font-variation-settings: "opsz" 144; }
+
+/* Notas (N), índice (G) y ventana del presentador (P). */
+.notas { position: absolute; left: 96px; right: 96px; bottom: 110px; z-index: 30; padding: 26px 34px; border-radius: 14px; background: rgba(10, 17, 29, .95); border: 1px solid var(--linea); color: var(--pizarra); font-size: 25px; line-height: 1.5; }
+.notas small { display: block; margin-bottom: 8px; font-size: 19px; color: var(--tenue); }
+.notas p { display: none; } .notas p.ahora, .notas p:only-of-type { display: block; }
+.indice { position: absolute; inset: 0; z-index: 40; padding: 64px 96px; background: rgba(10, 17, 29, .97); color: var(--tinta); overflow: auto; }
+.indice h2 { margin: 0 0 28px; font-family: var(--titulos); font-weight: 380; font-size: 60px; }
+.indice > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.indice button { text-align: left; font: inherit; font-size: 23px; color: inherit; background: rgba(180, 200, 230, .06); border: 1px solid var(--linea); border-radius: 10px; padding: 14px 18px; cursor: pointer; }
+.indice button small { display: block; font-size: 17px; color: var(--tenue); margin-bottom: 4px; }
+.indice button.actual { border-color: var(--acento); }
+
+.presentador { overflow: auto; background: #0a111d; color: var(--tinta); }
+.presentador main { padding: 28px 36px; font-size: 26px; line-height: 1.5; }
+.presentador header { display: flex; align-items: baseline; gap: 20px; font-size: 20px; color: var(--tenue); }
+.presentador header b { font-size: 60px; line-height: 1; font-weight: 500; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.presentador header b.tarde { color: var(--ataque); }
+.presentador header button { margin-left: auto; font: inherit; color: var(--tinta); background: none; border: 1px solid var(--linea); border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+.presentador h1 { font-size: 28px; margin: 22px 0 14px; } .presentador h1 small { font-size: 19px; font-weight: 400; color: var(--tenue); margin-left: 10px; }
+.presentador section p { margin: 0 0 16px; color: var(--tenue); } .presentador section p.ahora { color: var(--tinta); } .presentador section p.dicho { opacity: .5; }
+.presentador footer { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--linea); font-size: 21px; color: var(--tenue); }
+
+/* Impresión (?imprimir): una diapositiva por página, en su estado final. */
+@page { size: 1920px 1080px; margin: 0; }
+.imprimir, .imprimir body { height: auto; }
+.imprimir .escenario { position: static; overflow: visible; }
+.imprimir .lienzo { position: relative; left: 0; top: 0; overflow: hidden; break-after: page; }
+@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* Listas que entran en cascada y tablas de apoyo. */
+.fila { padding: 20px 0; font-size: 27px; line-height: 1.36; color: var(--pizarra); }
+.lista > * + * .fila { border-top: 1px solid var(--linea); }
+.nodo.medio b { color: var(--ataque); }
+.tabla { display: grid; font-size: 26px; line-height: 1.34; color: var(--pizarra); font-variant-numeric: tabular-nums; }
+.tabla span { padding: 19px 28px 19px 0; border-top: 1px solid var(--linea); }
+.tabla .cab { border: 0; padding-top: 0; font-size: 22px; color: var(--tenue); align-self: end; }
+.tabla .uno { font-weight: 600; color: var(--tinta); }
