@@ -182,11 +182,11 @@ Cuatro límites acotan este resultado:
 \end{itemize}
 
 \subsection{Interfaz de consulta}
+\label{sec:pilarC-api}
 
 Las puntuaciones se guardan en el almacén analítico, y una API de solo lectura (FastAPI
 \cite{fastapi}) las sirve con su contrato OpenAPI: la lista de incidentes, la ficha con su desglose, la
 ruta de ataque de los que tienen grafo, la lista de alertas agrupadas en filas, un resumen general y el
 estado del servicio. La lista de alertas se ordena por variedad o por severidad, y cada fila trae las reglas
 que saltaron alrededor, que son las que explican su puesto. Un servicio caído se comunica como tal, y no como
-una lista vacía. El portal lee de esta API todas sus pantallas. Si no está disponible, usa una copia de los
-mismos datos y lo indica, de modo que la demostración no depende de los servicios.
+una lista vacía. De esta API lee el portal, que se describe en la Sección~\ref{sec:portal}.

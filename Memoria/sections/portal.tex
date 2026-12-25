@@ -1,0 +1,112 @@
+\section{Zenit: el portal del analista}
+\label{sec:portal}
+
+Los tres pilares producen incidentes, rutas y puntuaciones. El portal, llamado \textbf{Zenit} como la
+herramienta completa, los convierte en algo que una persona puede leer y usar para decidir. Su diseño parte del
+modelo de conciencia situacional de Endsley \cite{endsley1995}, que distingue tres niveles: percibir lo que ocurre,
+comprender qué significa y proyectar cómo puede seguir. Mostrar alertas solo cubre el primero.
+
+\subsection{Organización}
+
+El portal se divide en cinco secciones, una por cada pregunta del analista (Tabla~\ref{tab:portal-secciones}).
+Dentro de cada una, un submenú cambia entre vistas del mismo asunto. El ataque elegido y el instante que se
+examina se conservan al pasar de una vista a otra y forman parte de la dirección, de modo que cualquier pantalla se
+puede enlazar.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|l|X|X|l|}
+\hline
+\textbf{Sección} & \textbf{Pregunta} & \textbf{Vistas} & \textbf{Nivel} \\
+\hline
+Situación & Qué ha tomado el atacante y hasta dónde puede llegar & Resumen, red, mundo & Comprensión, proyección \\
+Investigación & Qué ha pasado y con qué pruebas & Incidentes, alertas, grafo, cronología & Percepción, comprensión \\
+Respuesta & Qué se hace primero & Plan, copiloto & Decisión \\
+Amenazas & A quién se parece y qué no se vigila & Matriz ATT\&CK, actores, informes, indicadores & Comprensión \\
+Plataforma & Cuánto se puede confiar en el sistema & Flujo de datos, observabilidad, evaluación, proyecto & --- \\
+\hline
+\end{tabularx}
+\caption{Secciones del portal y nivel de conciencia situacional al que contribuye cada una. La decisión es posterior a
+los tres niveles, y la última sección trata de la propia herramienta.}
+\label{tab:portal-secciones}
+\end{table}
+
+Las vistas principales contestan primero con una frase calculada a partir de los datos y después enseñan las pruebas. La ficha de
+un incidente (Figura~\ref{fig:portal-incidentes}) cuenta qué pasó, con la orden que ejecutó el atacante, y separa los
+indicios, el desglose de la prioridad del Pilar~C y la ruta del Pilar~B.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.9\textwidth]{img/portal-incidentes.png}
+\caption{Lista de incidentes por prioridad y ficha del primero, el robo de credenciales en el controlador de dominio
+del segundo día de APT29.}
+\label{fig:portal-incidentes}
+\end{figure}
+
+\subsection{La red en el tiempo y las medidas de contención}
+\label{sec:portal-contencion}
+
+La vista principal dibuja la red en 3D, o en un plano equivalente, y la recorre en el tiempo. En cada instante
+distingue lo que ya ha pasado de lo que \textbf{podría} pasar. Para ello, el razonador del Pilar~B se evalúa en cada
+momento en que cambia algún hecho, y se comprueba que en todos coincide con las rutas de \texttt{attack\_v2.dl}.
+
+Sobre esa vista se prueban medidas: aislar un equipo, cambiar una contraseña o corregir una vulnerabilidad. El
+sistema recalcula qué le queda al atacante (Figura~\ref{fig:portal-contencion}) y busca el conjunto más pequeño de
+medidas que lo deja sin salida, usando solo lo que se sabía en ese instante. También indica a quién afectaría cada una,
+según las conexiones observadas. \textbf{Propone, pero no ejecuta nada.}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{img/portal-contencion.png}
+\caption{Segundo día de APT29 a las 08:00. A la izquierda, sin medidas, el atacante puede llegar desde UTICA a otros
+cuatro equipos. A la derecha, al aislar UTICA, el modelo no deriva ningún paso más.}
+\label{fig:portal-contencion}
+\end{figure}
+
+Para que la respuesta sea inmediata, estas reglas están escritas dos veces: en Datalog y en el código del portal.
+Dos versiones pueden divergir, así que una prueba automática compara ambas en los \textbf{2.118 casos} que resuelve
+Soufflé, que combinan instantes y medidas de los dos días de APT29. Todos coinciden. Esto demuestra que las dos versiones
+son equivalentes, no que la recomendación sea correcta: el cálculo supone que las medidas se aplican enteras y a la vez,
+no contempla que el atacante vuelva a entrar por otro equipo y solo conoce las rutas que salen de los datos y del
+inventario, parte del cual es sintético.
+
+El plan de respuesta ordena las medidas según las fases de la guía NIST SP~800-61 \cite{nist80061}, cada una con la prueba que la justifica. El
+copiloto contesta preguntas sobre los datos mediante reglas, sin modelo de lenguaje, y acompaña cada afirmación con su
+cita. Si no puede citarla, no la hace.
+
+\subsection{Honestidad de lo que se muestra}
+
+Una interfaz convincente puede dar por cierto lo que solo es probable. Tres decisiones lo evitan:
+\begin{itemize}
+    \item \textbf{La procedencia se ve.} Lo observado, lo deducido y lo hipotético tienen trazos distintos. Lo inventado se
+    rotula donde aparece: el flujo de alertas del mapa del mundo, porque las direcciones del corpus son privadas, y la empresa
+    ficticia de demostración.
+    \item \textbf{Parecerse no es ser.} Al comparar las técnicas vistas con las de los grupos de ATT\&CK, el portal advierte
+    de que el resultado cambia con la medida de similitud y no permite atribuir el ataque.
+    \item \textbf{Un fallo no se disfraza.} Si la API no responde se usa una copia de los datos y se avisa. Si la API rechaza
+    una petición, se enseña el error.
+\end{itemize}
+
+Además, la telemetría la escribe el atacante. Las órdenes, los nombres de proceso y las cuentas se muestran siempre como texto,
+nunca como código, y los indicadores maliciosos se presentan desactivados para que no se puedan abrir por error.
+
+\subsection{Implementación y comprobaciones}
+
+Es una aplicación de React y TypeScript que lee la API de solo lectura de la Sección~\ref{sec:pilarC-api}. Las escenas en 3D
+usan three.js y solo se descargan en las vistas que las necesitan. Tienen siempre una alternativa plana, que es la que se
+muestra si el navegador no admite gráficos en 3D. El contraste de los colores se comprueba de forma automática en los dos
+temas con los mínimos del nivel AA de WCAG \cite{wcag22}, y las animaciones se desactivan si así lo pide el sistema operativo.
+
+El portal tiene 932 pruebas automáticas. Otras lo recorren en un navegador real, con la API y sin ella, a tres anchos
+de pantalla, y fallan si aparece un error o si algo se sale de su sitio.
+
+Tres límites acotan esta parte:
+\begin{itemize}
+    \item \textbf{No se ha evaluado con analistas.} Las pruebas demuestran que funciona, no que ayude a decidir mejor ni más
+    deprisa. Medirlo exigiría un estudio con usuarios.
+    \item Solo los dos días de APT29 tienen mapa de red. En el resto de capturas se ven los incidentes y las alertas, pero no
+    la proyección ni las medidas.
+    \item Es un prototipo de un solo usuario. No hay control de acceso, los datos no se actualizan en directo y el triaje se
+    guarda solo en el navegador.
+\end{itemize}

@@ -44,6 +44,7 @@
 | Procedencia de las cifras del portal | **REVISADA el 25-12-2026:** las cifras salen de la API o de su copia, exportada con el mismo código (`api/exportar_portal.py`, `graph.situacion`, `api.exportar_evaluacion`), y la barra superior dice cuál se usa. Lo ilustrativo o sintético se rotula en su sitio, sin chip en cada cifra. `corpus.ts` se ha retirado. *Antes:* toda cifra lleva chip «documentado» (con su fuente) o «ilustrativo»; las documentadas salen de un único `frontend/src/api/simulado/corpus.ts` y, desde el 21-10-2026, de las copias de `frontend/src/api/datos/` (capas ATT&CK y resultados de ML-1, copiadas con `npm run sincronizar-datos`, con su origen y su SHA-256). Lo no documentado se enseña como tal, nunca se rellena | Que ninguna captura haga pasar un dato inventado por uno medido; `corpus.ts` será el oráculo de la primera prueba de integración con la API |
 | Priorización (Pilar C, F6) | **Cerrada el 19-12-2026 (D1–D5, `scoring/model.md`).** Incidente = campaña, con `attack_group` para las del mismo ataque. Un factor sin dato no vale 0: se reparte su peso y se publica la cobertura; solo se comparan campañas con la misma. Pesos iguales y sensibilidad de ±30 %. ML-4 pasa a extra. El orden se valida viendo si las campañas reales quedan por encima de las falsas, frente a ordenar por severidad (B3) | Poner 0 diría «sin riesgo» cuando es «no se sabe». Con 10 campañas completas no se pueden aprender pesos, y las etiquetas previstas para ML-4 salían de los mismos factores |
 | Asistente de respuesta | **Las reglas deciden, el LLM solo redacta.** Acciones por motor de reglas determinista (ATT&CK → NIST SP 800-61 / D3FEND, priorizadas y con coste de negocio); el LLM (+RAG, solo inferencia) queda para explicar, sin poder inventar acciones ni cifras | Explicabilidad y auditabilidad (Pilar C); responde a «¿cómo mantienes la explicabilidad con modelos de por medio?» |
+| Modelos de lenguaje | **Por API de momento** (25-12-2026), para el modelo rápido de decisión, el agente revisor, el copiloto y el redactor de correos. Proveedor intercambiable y solo en el servidor. Fuera de las API: COMISET REAL y el texto de los informes de Microsoft. Condiciones en `ROADMAP.md`, FB | Los datos de prueba son capturas públicas y un caso inventado. El modelo local depende del equipo que pueda facilitar la tutora |
 
 ## 3. Convenciones
 - **Entorno:** WSL2 (Ubuntu) como host Docker; `.wslconfig` con `memory=44GB`, `processors=24`, `swap=8GB`; systemd activado (`/etc/wsl.conf`).
@@ -57,7 +58,7 @@
 
 ## 4. Estado actual
 > **A 25-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 con consolidación, P4, P5, P9, P10 y prueba independiente de APT3 reproducidas. Quedan la revisión humana y el informe final.
-> La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 47 páginas de cuerpo de 60, con F6 y el orden de las alertas.
+> La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 50 páginas de cuerpo de 60, con F6, el orden de las alertas y el portal.
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
 > **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA.
@@ -2279,3 +2280,11 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Decisiones.** Tres niveles independientes: redactar con plantilla y copiar, redactar con un modelo y enviar con un botón. Se empieza por el primero, que no necesita cuentas ni conexión. Las reglas siguen decidiendo las medidas y ningún correo sale sin que una persona lo vea. Javier autoriza a usar las claves de API de otro proyecto. No se han copiado ni consultado.
 - **Siguiente paso.** Ninguno antes del MVP.
 - **Archivos tocados.** `docs/ROADMAP.md` (fase FC), `BITACORA.md`.
+
+### 2026-12-25 — Memoria · Sección del portal y plan para F7
+
+- **Portal.** Nueva sección 3.18, «Zenit: el portal del analista» (`sections/portal.tex`), con el modelo de conciencia situacional de Endsley, la simulación de medidas, dos figuras y sus límites. El principal: no se ha evaluado con analistas. Tres referencias nuevas. Javier había revisado antes el portal.
+- **F7.** Leídos los informes publicados. La propuesta de qué incluir, y seis frases de la memoria que F7 contradice, están en `AnotacionesMemoria.md`. No se ha redactado el capítulo de Resultados.
+- **Modelos por API.** Decisión anotada en §2 y en el ROADMAP. No se ha programado nada.
+- **Comprobado.** La memoria compila sin citas ni referencias rotas: 102 páginas, 50 de cuerpo. Páginas nuevas revisadas a la vista.
+- **Para la próxima reunión con la tutora.** Equipo para probar modelos locales (GPT-OSS-20B ocupa unos 15 GB y la GPU propia tiene 8), uso de API cerradas en los extras y visto bueno de los márgenes.
