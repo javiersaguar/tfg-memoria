@@ -56,7 +56,7 @@
 - **Autoría (REGLA ESTRICTA):** todos los commits son exclusivamente de Javier Saguar <javisaguarantona@gmail.com>. **Ningún agente de IA debe figurar como autor ni co-autor**: prohibido añadir `Co-Authored-By`, "Generated with", "Assisted by" o cualquier atribución similar en mensajes de commit, PRs o código. Ninguna IA debe ejecutar `git commit`/`git push` de forma autónoma; los comandos se proponen y los ejecuta Javier. Guardián técnico: hook `.githooks/commit-msg` (activar tras clonar con `git config core.hooksPath .githooks`).
 
 ## 4. Estado actual
-> **A 25-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 con consolidación, P4, P5, P9 y P10 reproducidas. Quedan la revisión humana, la decisión sobre APT3 y el informe final.
+> **A 25-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 con consolidación, P4, P5, P9, P10 y prueba independiente de APT3 reproducidas. Quedan la revisión humana y el informe final.
 > La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 47 páginas de cuerpo de 60, con F6 y el orden de las alertas.
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
@@ -2263,3 +2263,12 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Cambios en los datos.** Tabla `tfg.rules` nueva en ClickHouse. En Neo4j, un nodo `:Situation` por día y la primera hora de cada tipo de sesión en `LOGGED_ON`. Se regeneran con `detection.cargar_reglas` y `graph.pipeline`.
 - **Pendiente.** Ensayo con el móvil y el portátil de la defensa, vídeo de respaldo y la sección del portal en la memoria. F7 sigue con la revisión humana, la decisión sobre APT3 y el informe final.
 - **Archivos.** En el repositorio de código, `frontend/`, `api/`, `graph/`, `detection/cargar_reglas.py`, `infra/clickhouse/init/07_rules.sql`, `eval/portal/`, `README.md` y `docs/ROADMAP.md`. En la memoria, la figura de arquitectura, la interfaz de consulta del Pilar C y las licencias.
+
+### 2026-12-25 — F7 · Prueba independiente APT3
+
+- **Referencia previa.** Se cerraron el adaptador y los criterios en [0648f4d](https://github.com/javiersaguar/TFG-Ciberconciencia/commit/0648f4dc27f4b761fd439501d87cc021e8c6322c). Los 136 pares de subpaso y técnica de MITRE se reducen a 104 identificadores. Se vincularon 130 registros a 23 acciones de CALDERA y 45 de Empire antes de cruzarlas con Sigma.
+- **Alcance.** Las fechas quedan fuera del corpus de desarrollo y de la tabla de entrada de ML-1. No hubo ajustes del detector. La revisión de la referencia es única y favorece operaciones con rastro claro. APT3 queda separada de APT29 y se considera consumida como reserva.
+- **Resultados.** Sobre 223.563 líneas, 198.828 normalizadas. Hubo alerta exacta en 10/23 y 15/45 acciones documentadas, con técnica padre coincidente en 4/23 y 7/44 comparables. Ninguna llegó a una campaña por esas evidencias. La única campaña publicada con la configuración habitual, de Empire, queda sin adjudicar.
+- **Incidencias.** Dos reglas concentran el 98,96 % de CALDERA. Una regla de Application se aplica a otros canales. Una campaña P1 de 3.306.151 bytes supera el límite de 1.048.576 del productor. Al ampliar el transporte solo en el banco se publica con 18.154 evidencias, sin vínculos a los registros anotados.
+- **Reproducción.** Dos series idénticas con Sigma y Flink aislado. Pasaron 352 pruebas de Python y 67 subpruebas. [Informe e instrucciones](https://github.com/javiersaguar/TFG-Ciberconciencia/blob/d1ffb03c1cf050c29f9e8eaad964d5283c8c66b0/docs/f7-apt3.md). Comprobación local con `.venv/bin/python -m eval.reserve.report --check` y ensayo completo con `bash eval/reserve/run.sh`.
+- **Pendiente de F7.** Revisión humana y adjudicación de las etiquetas históricas, informe final y traslado a la memoria. Estudiar el filtrado por canal y la publicación de evidencias voluminosas en una versión posterior.
