@@ -2298,3 +2298,12 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Modelos por API.** Javier aclara que todos los datos son abiertos: sirven para los cuatro usos.
 - **Una sola orden.** `./scripts/evaluar.sh` recalcula y compara todas las cifras publicadas, y `docs/results.md` las resume.
 - **Siguiente paso.** Queda poco código en el núcleo: revisión humana de etiquetas, huecos de la memoria (presupuesto y estado del arte), ensayo físico, vídeo, presentación y envío a la tutora.
+
+### 2026-12-25 — Memoria · Estado del arte completo
+
+- **Hecho.** Cerrados los cuatro huecos del capítulo: estudios sobre fatiga de alertas, extensiones de MulVAL y grafos sacados de informes, IA neurosimbólica en seguridad y tabla comparativa con seis trabajos próximos. Catorce referencias nuevas, comprobadas en Crossref, OpenAlex, arXiv o Semantic Scholar.
+- **A destacar.** Se cita el trabajo de la tutora sobre ontologías y riesgo en tiempo real (Sánchez-Zas et al., 2023), que faltaba. Las reglas de MulVAL cubren el 20 % de ATT&CK, y su ampliación de 2026 se prueba con el mismo ejercicio de APT29.
+- **Límite.** La tabla compara alcance, no acierto: cada sistema se evaluó con datos distintos. De los trabajos nuevos se han leído los resúmenes publicados, no los artículos completos. Conviene leer HOLMES, RapSheet y Sánchez-Zas antes de la defensa.
+- **Comprobado.** Compila sin referencias rotas. El cuerpo sigue en 55 páginas.
+- **Siguiente paso.** Presentación: guion, identidad y escenas propuestos, pendientes de aprobación.
+- **Archivos tocados.** `Memoria/sections/estadoarte.tex`, `Memoria/ref.bib`, `BITACORA.md`.

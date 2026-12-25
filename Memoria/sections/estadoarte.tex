@@ -25,7 +25,11 @@ El modelo presenta dos limitaciones bien conocidas en la práctica operativa. La
 cuantitativa: el número de alertas generadas crece con la superficie monitorizada, mientras
 que la capacidad de análisis permanece esencialmente constante. Cuando la proporción de
 falsos positivos es elevada, el analista desarrolla estrategias de descarte que degradan la
-eficacia global del sistema, fenómeno documentado como \textit{fatiga de alertas}.
+eficacia global del sistema, fenómeno documentado como \textit{fatiga de alertas} \cite{tariq2025}.
+
+Las entrevistas de Alahmadi et al. \cite{alahmadi2022} a personal de estos centros matizan el problema: la mayoría de los
+falsos positivos no son errores de la herramienta, sino \textbf{alertas correctas sobre actividad legítima} de la
+organización. Afinar la regla no basta para resolverlas, porque hace falta saber qué ocurre alrededor.
 
 La segunda limitación es cualitativa y, a efectos de este trabajo, más determinante: la
 alerta se emite \textbf{desprovista de contexto}. El sistema informa de que se ha cumplido
@@ -36,16 +40,15 @@ corresponde, si hay inteligencia asociada, qué máquinas están implicadas y qu
 alcanzar el atacante desde ahí— recae íntegramente sobre el analista, de forma manual y
 repetida para cada alerta.
 
-Una respuesta a la primera es ordenar las alertas por riesgo en lugar de por la severidad de la regla. Uetz
+Una respuesta a la primera es ordenar las alertas por riesgo en lugar de por la severidad de la regla. NoDoze
+\cite{nodoze} puntúa cada alerta según lo raros que son en la organización los eventos que la rodean, y estima una
+reducción de las falsas alarmas del 84\,\%. Uetz
 et al. \cite{uetz2026} lo evalúan sobre ocho conjuntos de alertas: la severidad da un AUC medio de 0,72, y la
 combinación de cinco señales, 0,92. La señal que más pesa es la variedad de reglas que saltan en un mismo
 equipo.
 
 Estas dos limitaciones motivan directamente los objetivos del presente trabajo: reducir el
 volumen mediante correlación y aportar el contexto de forma automática.
-
-% TODO: ampliar con referencias específicas sobre alert fatigue (estudios cuantitativos
-% del ratio de falsos positivos en SOC reales) tras la revisión bibliográfica de agosto.
 
 \section{MITRE ATT\&CK como lenguaje común}
 \label{sec:attack}
@@ -185,8 +188,12 @@ comunidades para reconocer la segmentación efectiva. Esta combinación —razon
 para derivar lo que es \textit{posible}, analítica de grafos para estimar lo que es
 \textit{probable}— es la que adopta el presente trabajo.
 
-% TODO: añadir referencias a extensiones recientes de MulVAL y a trabajos sobre generación
-% automática de grafos de ataque a partir de informes CTI (revisión de agosto).
+El límite de este enfoque es quién escribe las reglas. Tayouri et al. \cite{mulvalsurvey} revisaron las extensiones de
+MulVAL publicadas y, en un trabajo posterior \cite{mulvalattack}, calculan que su conjunto de reglas cubre solo el 20\,\% de
+las técnicas de ATT\&CK. Proponen una biblioteca común de 351 reglas y un método para ampliarla, que prueban con el
+mismo ejercicio de APT29 que usa este trabajo. Otra vía es obtener el grafo de los propios informes: AttacKG
+\cite{attackg} extrae de ellos el comportamiento del ataque y sus técnicas, y CTINexus \cite{ctinexus} construye el
+grafo de conocimiento con modelos de lenguaje y pocos ejemplos anotados.
 
 \section{Inteligencia de amenazas: STIX, plataformas y extracción automática}
 \label{sec:cti}
@@ -288,8 +295,11 @@ inusual— y el componente simbólico \textit{verifique y justifique}. De este m
 cobertura sin renunciar a la capacidad de explicar las conclusiones, que es un requisito
 explícito de este trabajo.
 
-% TODO: completar con referencias específicas de IA neurosimbólica y de trabajos que la
-% apliquen a seguridad (revisión bibliográfica pendiente).
+Garcez y Lamb \cite{garcez2023} sitúan en esta combinación la siguiente etapa de la inteligencia artificial. En
+seguridad, Piplai et al. \cite{piplai2023} la defienden porque permite dar explicaciones que un analista entiende, y Grov et
+al. \cite{grov2024} proponen casos de uso para detectar y responder a ataques, con dos pruebas de concepto. Son
+propuestas iniciales: falta medir cuánto aporta cada mitad por separado, que es lo que hace el
+Capítulo~\ref{cap:resultados}.
 
 \section{Conciencia cibersituacional}
 \label{sec:conciencia}
@@ -297,7 +307,7 @@ explícito de este trabajo.
 Los elementos anteriores —detección de secuencias, grafos de ataque, inteligencia de
 amenazas— encuentran su marco integrador en el concepto de \textbf{conciencia
 cibersituacional}, entendido como la capacidad de percibir los elementos relevantes del
-entorno, comprender su significado en conjunto y proyectar su evolución futura.
+entorno, comprender su significado en conjunto y proyectar su evolución futura \cite{endsley1995}.
 
 Trasladado al dominio que ocupa a este trabajo, ese esquema de tres niveles se corresponde
 de forma directa con los tres pilares de la arquitectura propuesta:
@@ -314,7 +324,9 @@ de forma directa con los tres pilares de la arquitectura propuesta:
 
 Estrechamente ligado a este concepto se encuentra el de \textbf{gestión dinámica de
 riesgos}, que propone sustituir la evaluación estática y periódica del riesgo por una
-estimación continua que se actualiza con la evidencia observada en tiempo real. La
+estimación continua que se actualiza con la evidencia observada en tiempo real. Sánchez-Zas et
+al. \cite{sanchezzas2023} lo resuelven con una ontología que une las anomalías de sensores físicos y lógicos con la
+inteligencia de amenazas, y calculan el nivel de riesgo mediante reglas. La
 priorización que plantea este trabajo, al combinar la detección con la criticidad de los
 activos y la proximidad en una ruta de ataque, se inscribe en esa línea.
 
@@ -327,12 +339,40 @@ existen motores CEP de propósito general con garantías de procesamiento sólid
 generadores de grafos de ataque basados en lógica; y existen plataformas de inteligencia de
 amenazas con modelos de datos estandarizados.
 
-La observación que motiva este trabajo es que dichos componentes operan habitualmente
+Varios trabajos ya unen algunas de esas piezas (Tabla~\ref{tab:relacionados}). HOLMES \cite{holmes} y RapSheet
+\cite{rapsheet} son los más próximos en la detección: agrupan señales sueltas en una campaña y la puntúan. Kairos
+\cite{kairos} hace algo parecido sin reglas, con una red neuronal que aprende cómo cambia el grafo del sistema. Trabajan
+sobre los registros de auditoría o las alertas de un producto, y describen \textbf{lo que ya ha pasado}. MulVAL hace lo
+contrario: describe \textbf{lo que podría pasar}, sin mirar si está ocurriendo.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|l|p{3.7cm}|c|c|X|}
+\hline
+\textbf{Trabajo} & \textbf{Parte de} & \textbf{Campaña} & \textbf{Rutas} & \textbf{Prioriza por} \\
+\hline
+MulVAL \cite{mulval} & Configuración y vulnerabilidades & --- & Sí & --- \\
+HOLMES \cite{holmes} & Registros de auditoría & Sí & --- & Etapas alcanzadas del ataque \\
+NoDoze \cite{nodoze} & Alertas e historial de eventos & --- & --- & Rareza del contexto de la alerta \\
+RapSheet \cite{rapsheet} & Alertas de un EDR comercial & Sí & --- & Orden temporal de las etapas \\
+Kairos \cite{kairos} & Registros de auditoría & Sí & --- & Anomalía aprendida \\
+Sánchez-Zas et al. \cite{sanchezzas2023} & Anomalías de sensores e inteligencia & --- & --- & Nivel de riesgo inferido por reglas \\
+\hline
+\textbf{Este trabajo} & Registros en OCSF y reglas públicas de Sigma & Sí & Sí & Factores visibles: detección, etapa, activo y ruta \\
+\hline
+\end{tabularx}
+\caption{Trabajos próximos. \emph{Campaña}: agrupa las etapas de un ataque observado. \emph{Rutas}: deriva hacia qué
+activos puede avanzar. La raya indica que no es su objetivo.}
+\label{tab:relacionados}
+\end{table}
+
+La tabla compara el alcance, no el acierto: cada sistema se evaluó con datos distintos, y varios no son públicos. La
+observación que motiva este trabajo es que esos componentes operan habitualmente
 \textbf{desacoplados entre sí}. La detección no consulta el grafo de ataque; el grafo de
 ataque se construye a partir de configuración estática y no incorpora la evidencia observada
-en tiempo real; y la priorización de alertas, cuando existe, se basa en una severidad
-declarada por la regla que la ha disparado, sin considerar el contexto del activo afectado
-ni su exposición.
+en tiempo real; y la priorización usa la severidad de la regla o la forma del ataque, sin
+considerar qué activo está afectado ni qué queda a su alcance.
 
 El hueco que este trabajo pretende cubrir es, por tanto, de \textbf{integración}: construir
 una capa de correlación que enlace la detección de secuencias en tiempo real con el
@@ -351,6 +391,3 @@ persiguen son cuatro:
     donde aportan capacidades que el enfoque simbólico no cubre, manteniendo la
     explicabilidad mediante verificación simbólica de sus propuestas.
 \end{enumerate}
-
-% TODO: completar esta sección con la comparativa explícita frente a trabajos concretos
-% (tabla comparativa) una vez completada la revisión bibliográfica de agosto.
