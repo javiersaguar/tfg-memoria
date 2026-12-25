@@ -188,5 +188,5 @@ Las puntuaciones se guardan en el almacén analítico, y una API de solo lectura
 ruta de ataque de los que tienen grafo, la lista de alertas agrupadas en filas, un resumen general y el
 estado del servicio. La lista de alertas se ordena por variedad o por severidad, y cada fila trae las reglas
 que saltaron alrededor, que son las que explican su puesto. Un servicio caído se comunica como tal, y no como
-una lista vacía. La conexión con el portal corresponde a la fase de
-integración.
+una lista vacía. El portal lee de esta API todas sus pantallas. Si no está disponible, usa una copia de los
+mismos datos y lo indica, de modo que la demostración no depende de los servicios.

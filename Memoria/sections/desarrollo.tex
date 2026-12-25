@@ -87,7 +87,6 @@ Sobre esa estructura se articulan los tres pilares que constituyen la aportació
 \begin{tikzpicture}[
   caja/.style={draw=black!70,fill=black!6,rounded corners=2pt,minimum height=10mm,text width=19mm,align=center,font=\scriptsize,inner sep=2pt},
   hecho/.style={caja,fill=black!14},
-  futuro/.style={caja,dashed,fill=white},
   topic/.style={font=\tiny\ttfamily},
   flecha/.style={-{Stealth[length=1.8mm]},thick},
   node distance=6mm and 6mm]
@@ -99,7 +98,7 @@ Sobre esa estructura se articulan los tres pilares que constituyen la aportació
   \node[hecho,below=9mm of cep] (grafo) {Grafo de ataque\\y Datalog (Pilar B)};
   \node[hecho,left=of grafo] (cti) {Inteligencia\\(ATT\&CK, STIX)};
   \node[hecho,below=9mm of grafo] (prio) {Priorización\\explicable (Pilar C)};
-  \node[futuro,left=of prio] (api) {API y portal};
+  \node[hecho,left=of prio] (api) {API y portal};
   \draw[flecha] (datos) -- node[above,topic]{raw} (norm);
   \draw[flecha] (norm) -- node[above,topic]{norm} (sigma);
   \draw[flecha] (sigma) -- node[above,topic]{det} (cep);
@@ -112,8 +111,7 @@ Sobre esa estructura se articulan los tres pilares que constituyen la aportació
     \node[draw=black!40,dotted,rounded corners,fit=(datos)(norm)(sigma)(cep),inner sep=2mm,label={[font=\scriptsize]above:Plano de telemetría}] {};
   \end{scope}
 \end{tikzpicture}
-\caption{Arquitectura del sistema. Relleno gris: componentes construidos; borde discontinuo:
-fases siguientes. Las etapas se comunican mediante \textit{topics} del bus de eventos.}
+\caption{Arquitectura del sistema. Las etapas se comunican mediante \textit{topics} del bus de eventos.}
 \label{fig:arquitectura}
 \end{figure}
 
