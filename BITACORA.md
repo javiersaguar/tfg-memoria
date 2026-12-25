@@ -44,7 +44,7 @@
 | Procedencia de las cifras del portal | **REVISADA el 25-12-2026:** las cifras salen de la API o de su copia, exportada con el mismo código (`api/exportar_portal.py`, `graph.situacion`, `api.exportar_evaluacion`), y la barra superior dice cuál se usa. Lo ilustrativo o sintético se rotula en su sitio, sin chip en cada cifra. `corpus.ts` se ha retirado. *Antes:* toda cifra lleva chip «documentado» (con su fuente) o «ilustrativo»; las documentadas salen de un único `frontend/src/api/simulado/corpus.ts` y, desde el 21-10-2026, de las copias de `frontend/src/api/datos/` (capas ATT&CK y resultados de ML-1, copiadas con `npm run sincronizar-datos`, con su origen y su SHA-256). Lo no documentado se enseña como tal, nunca se rellena | Que ninguna captura haga pasar un dato inventado por uno medido; `corpus.ts` será el oráculo de la primera prueba de integración con la API |
 | Priorización (Pilar C, F6) | **Cerrada el 19-12-2026 (D1–D5, `scoring/model.md`).** Incidente = campaña, con `attack_group` para las del mismo ataque. Un factor sin dato no vale 0: se reparte su peso y se publica la cobertura; solo se comparan campañas con la misma. Pesos iguales y sensibilidad de ±30 %. ML-4 pasa a extra. El orden se valida viendo si las campañas reales quedan por encima de las falsas, frente a ordenar por severidad (B3) | Poner 0 diría «sin riesgo» cuando es «no se sabe». Con 10 campañas completas no se pueden aprender pesos, y las etiquetas previstas para ML-4 salían de los mismos factores |
 | Asistente de respuesta | **Las reglas deciden, el LLM solo redacta.** Acciones por motor de reglas determinista (ATT&CK → NIST SP 800-61 / D3FEND, priorizadas y con coste de negocio); el LLM (+RAG, solo inferencia) queda para explicar, sin poder inventar acciones ni cifras | Explicabilidad y auditabilidad (Pilar C); responde a «¿cómo mantienes la explicabilidad con modelos de por medio?» |
-| Modelos de lenguaje | **Por API de momento** (25-12-2026), para el modelo rápido de decisión, el agente revisor, el copiloto y el redactor de correos. Proveedor intercambiable y solo en el servidor. Fuera de las API: COMISET REAL y el texto de los informes de Microsoft. Condiciones en `ROADMAP.md`, FB | Los datos de prueba son capturas públicas y un caso inventado. El modelo local depende del equipo que pueda facilitar la tutora |
+| Modelos de lenguaje | **Por API de momento** (25-12-2026), para el modelo rápido de decisión, el agente revisor, el copiloto y el redactor de correos. Proveedor intercambiable y solo en el servidor. **Vale para todos los datos del proyecto**, COMISET REAL incluido, porque son públicos y abiertos. Condiciones en `ROADMAP.md`, FB | En una organización se harían con modelos locales. Aquí no hay capacidad de cómputo, a falta de preguntar a la tutora por equipo |
 
 ## 3. Convenciones
 - **Entorno:** WSL2 (Ubuntu) como host Docker; `.wslconfig` con `memory=44GB`, `processors=24`, `swap=8GB`; systemd activado (`/etc/wsl.conf`).
@@ -57,11 +57,11 @@
 - **Autoría (REGLA ESTRICTA):** todos los commits son exclusivamente de Javier Saguar <javisaguarantona@gmail.com>. **Ningún agente de IA debe figurar como autor ni co-autor**: prohibido añadir `Co-Authored-By`, "Generated with", "Assisted by" o cualquier atribución similar en mensajes de commit, PRs o código. Ninguna IA debe ejecutar `git commit`/`git push` de forma autónoma; los comandos se proponen y los ejecuta Javier. Guardián técnico: hook `.githooks/commit-msg` (activar tras clonar con `git config core.hooksPath .githooks`).
 
 ## 4. Estado actual
-> **A 25-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 con consolidación, P4, P5, P9, P10 y prueba independiente de APT3 reproducidas. Quedan la revisión humana y el informe final.
-> La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 50 páginas de cuerpo de 60, con F6, el orden de las alertas y el portal.
+> **A 25-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 medida entera, con dos reservas (APT3 y Splunk). La v3 se midió y no se adopta: **la v2 sigue siendo la validada**. Todo se comprueba con `./scripts/evaluar.sh`. Falta la revisión humana de 117 casos.
+> La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 55 páginas de cuerpo de 60, con Resultados y Conclusiones escritos. **Huecos:** horas y precio del equipo en el presupuesto, y cuatro grupos de referencias en el estado del arte.
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
-> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA.
+> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. Orden e ideas nuevas en ROADMAP §5.
 > Lo que sigue es el estado de julio a octubre y se conserva como historia.
 
 - **Fase:** **F2 CERRADA** (30-07-2026, con pendientes reubicados y anotados en el roadmap). **F3 (Pilar A, CEP) arrancando por F3.1.**
@@ -2288,3 +2288,13 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Modelos por API.** Decisión anotada en §2 y en el ROADMAP. No se ha programado nada.
 - **Comprobado.** La memoria compila sin citas ni referencias rotas: 102 páginas, 50 de cuerpo. Páginas nuevas revisadas a la vista.
 - **Para la próxima reunión con la tutora.** Equipo para probar modelos locales (GPT-OSS-20B ocupa unos 15 GB y la GPU propia tiene 8), uso de API cerradas en los extras y visto bueno de los márgenes.
+
+### 2026-12-25 — F7 · Cierre de la v3 y capítulo de Resultados
+
+- **v3.** Terminadas las dos series de v2 y v3 sobre APT3 y la reserva de Splunk Attack Data. Informe en `docs/v3-resultados.md`. Recoge más acciones en campañas, pero el P1 estricto pierde 13 de sus 32 campañas correctas y el P4 abre 105 campañas en la línea base sin ataque del laboratorio.
+- **Decisión.** No se adopta. La v2 queda como versión validada y del portal. El filtro por servicio es lo único que conviene incorporar: quita 1.647 alertas y no toca ninguna campaña.
+- **Medida añadida después de ver la primera serie.** `eval/v3/operation.py` separa el efecto de cada cambio en el corte histórico. Es descriptiva y así consta en el informe.
+- **Memoria.** Capítulo de Resultados nuevo, conclusiones por objetivo, limitaciones, trabajo futuro, los dos resúmenes y Anexo K. Corregidas las frases que F7 contradecía: cobertura ATT&CK, etiquetas del detector de anomalías, rendimiento, latencia y orden de las alertas en Windows. Cuerpo: 55 páginas de 60.
+- **Modelos por API.** Javier aclara que todos los datos son abiertos: sirven para los cuatro usos.
+- **Una sola orden.** `./scripts/evaluar.sh` recalcula y compara todas las cifras publicadas, y `docs/results.md` las resume.
+- **Siguiente paso.** Queda poco código en el núcleo: revisión humana de etiquetas, huecos de la memoria (presupuesto y estado del arte), ensayo físico, vídeo, presentación y envío a la tutora.

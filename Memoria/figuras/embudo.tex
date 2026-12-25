@@ -1,0 +1,50 @@
+% Subpasos por etapa. Fuente: eval/resultados/subpasos.csv y eval/resultados/apt3/resumen.json
+\definecolor{embudo}{HTML}{2F5D8A}
+\begin{tikzpicture}[font=\small]
+\node[anchor=east] at (-0.15,0.00) {En el plan de MITRE};
+\node[anchor=east] at (-0.15,-0.56) {Confirmada en los registros};
+\node[anchor=east] at (-0.15,-1.12) {Normalizada};
+\node[anchor=east] at (-0.15,-1.68) {Con alerta en ese registro};
+\node[anchor=east] at (-0.15,-2.24) {\ldots y técnica correcta};
+\node[anchor=east] at (-0.15,-2.80) {En una campaña};
+\node[anchor=base west,font=\small\bfseries,inner xsep=0pt] at (0,0.61) {APT29, dos días};
+\draw[black!35] (0,0.25) -- (0,-3.05);
+\fill[embudo!38] (0,-0.17) rectangle (2.881,0.17);
+\node[anchor=west,inner xsep=3pt] at (2.881,0.00) {140};
+\fill[embudo!38] (0,-0.73) rectangle (1.050,-0.39);
+\node[anchor=west,inner xsep=3pt] at (1.050,-0.56) {51};
+\fill[embudo!38] (0,-1.29) rectangle (1.008,-0.95);
+\node[anchor=west,inner xsep=3pt] at (1.008,-1.12) {49};
+\fill[embudo] (0,-1.85) rectangle (0.268,-1.51);
+\node[anchor=west,inner xsep=3pt] at (0.268,-1.68) {\textbf{13}};
+\fill[embudo!38] (0,-2.41) rectangle (0.185,-2.07);
+\node[anchor=west,inner xsep=3pt] at (0.185,-2.24) {9};
+\fill[embudo!38] (0,-2.97) rectangle (0.103,-2.63);
+\node[anchor=west,inner xsep=3pt] at (0.103,-2.80) {5};
+\node[anchor=base west,font=\small\bfseries,inner xsep=0pt] at (4.35,0.61) {APT3 con CALDERA};
+\draw[black!35] (4.35,0.25) -- (4.35,-3.05);
+\fill[embudo!38] (4.35,-0.17) rectangle (7.231,0.17);
+\node[anchor=west,inner xsep=3pt] at (7.231,0.00) {44};
+\fill[embudo!38] (4.35,-0.73) rectangle (5.856,-0.39);
+\node[anchor=west,inner xsep=3pt] at (5.856,-0.56) {23};
+\fill[embudo!38] (4.35,-1.29) rectangle (5.856,-0.95);
+\node[anchor=west,inner xsep=3pt] at (5.856,-1.12) {23};
+\fill[embudo] (4.35,-1.85) rectangle (5.005,-1.51);
+\node[anchor=west,inner xsep=3pt] at (5.005,-1.68) {\textbf{10}};
+\fill[embudo!38] (4.35,-2.41) rectangle (4.612,-2.07);
+\node[anchor=west,inner xsep=3pt] at (4.612,-2.24) {4};
+\node[anchor=west,inner xsep=3pt] at (4.350,-2.80) {0};
+\node[anchor=base west,font=\small\bfseries,inner xsep=0pt] at (8.7,0.61) {APT3 con Empire};
+\draw[black!35] (8.7,0.25) -- (8.7,-3.05);
+\fill[embudo!38] (8.7,-0.17) rectangle (11.581,0.17);
+\node[anchor=west,inner xsep=3pt] at (11.581,0.00) {60};
+\fill[embudo!38] (8.7,-0.73) rectangle (10.861,-0.39);
+\node[anchor=west,inner xsep=3pt] at (10.861,-0.56) {45};
+\fill[embudo!38] (8.7,-1.29) rectangle (10.861,-0.95);
+\node[anchor=west,inner xsep=3pt] at (10.861,-1.12) {45};
+\fill[embudo] (8.7,-1.85) rectangle (9.420,-1.51);
+\node[anchor=west,inner xsep=3pt] at (9.420,-1.68) {\textbf{15}};
+\fill[embudo!38] (8.7,-2.41) rectangle (9.036,-2.07);
+\node[anchor=west,inner xsep=3pt] at (9.036,-2.24) {7};
+\node[anchor=west,inner xsep=3pt] at (8.700,-2.80) {0};
+\end{tikzpicture}

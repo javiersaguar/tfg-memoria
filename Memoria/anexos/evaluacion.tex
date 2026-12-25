@@ -1,0 +1,142 @@
+\chapter{Detalle de la evaluación}
+\label{anx:evaluacion}
+
+Este anexo completa el Capítulo~\ref{cap:resultados}. Los informes largos, los ficheros CSV y los paquetes de mediciones están
+en el repositorio de código, en \texttt{docs/} y \texttt{eval/resultados/}.
+
+\section{APT3: de los planes a la alerta}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|r|r|}
+\hline
+\textbf{Medida} & \textbf{CALDERA} & \textbf{Empire} \\
+\hline
+Subpasos en la tabla de MITRE & 44 & 60 \\
+Con respaldo en el plan del ejercicio & 38 & 60 \\
+\textbf{Con la acción localizada en los registros} & \textbf{23} & \textbf{45} \\
+Normalizados & 23 & 45 \\
+\textbf{Con alerta en el mismo registro} & \textbf{10 (43,5\,\%)} & \textbf{15 (33,3\,\%)} \\
+\ldots y técnica padre correcta, entre los comparables & 4 de 23 & 7 de 44 \\
+Con evidencia en una campaña & 0 & 0 \\
+\hline
+Registros originales & 101.904 & 121.659 \\
+Registros normalizados & 78.632 & 120.196 \\
+Alertas & 36.695 & 662 \\
+Acciones visibles en las primeras 5 / 10 / 20 / 50 filas & 0 / 0 / 5 / 10 & 0 / 5 / 11 / 15 \\
+\hline
+\end{tabular}
+\caption{Resultado de la reserva, con la v2 sin ningún cambio.}
+\label{tab:anx-apt3}
+\end{table}
+
+La referencia se obtuvo leyendo los planes de los atacantes y los registros originales, nunca las alertas. Se comprobó
+que ninguna de las dos capturas aparece en las tablas de desarrollo y que ninguna regla de Windows las cita. Favorece las acciones
+que dejan un rastro concreto, y por eso no se compara con APT29. Que falte la anotación de un subpaso no demuestra que no se
+ejecutara.
+
+\section{Versión 3: qué cambia y qué cuesta}
+
+La referencia de Splunk Attack Data se fijó antes de ejecutar las reglas: 17 acciones, 32 registros anotados y 216.912 eventos distintos en
+trece ficheros. Las dos versiones se ejecutaron dos veces sobre las mismas entradas, con salidas idénticas.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+ & \multicolumn{2}{c|}{\textbf{Alertas}} & \multicolumn{2}{c|}{\textbf{Campañas (sin acción anotada)}} \\
+\textbf{Captura} & \textbf{v2} & \textbf{v3} & \textbf{v2} & \textbf{v3} \\
+\hline
+Splunk, pruebas sueltas & 3.392 & 3.345 & 5 (2) & 33 (25) \\
+Splunk, simulación & 3.888 & 3.882 & 1 (0) & 2 (0) \\
+APT3 con CALDERA & 36.695 & 18.532 & 0 & 3 (0) \\
+APT3 con Empire & 662 & 662 & 1 (1) & 24 (20) \\
+\hline
+\end{tabular}
+\caption{Volumen de cada versión. Una campaña sin acción anotada no es necesariamente falsa, porque la referencia no cubre todo lo
+que ocurrió.}
+\label{tab:anx-v3}
+\end{table}
+
+En el corpus histórico, con las 6.927 alertas guardadas, cada cambio se midió por separado:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|p{3.4cm}|X|X|}
+\hline
+\textbf{Cambio} & \textbf{Qué mejora} & \textbf{Qué cuesta} \\
+\hline
+Filtro por registro & Quita 1.647 alertas de una regla mal dirigida. Las unidades que revisar bajan de 6.387 a 4.740 & Nada medible: ninguna
+campaña cambia \\
+P1 más estricto & Quita 7 campañas falsas y 1 de ruido & 13 de las 32 correctas: diez por tener una sola regla y tres por no incluir acceso,
+fichero ni limpieza \\
+P4, descubrimiento & Recoge 24 campañas en capturas con ataque & 169 en el laboratorio propio, 105 de ellas en su línea base sin
+ataque. Ninguna en los 15 equipos normales de COMISET \\
+\hline
+\end{tabularx}
+\caption{Efecto de cada cambio de la versión~3 en los datos ya conocidos.}
+\label{tab:anx-v3-coste}
+\end{table}
+
+Una de las veinte campañas de P1 que se conservan no se pudo comparar entera, porque parte de su evidencia ya no está en la tabla de
+alertas. Las campañas de P4 no se han etiquetado una a una, salvo por el origen de la captura.
+
+\section{Rendimiento: medios y método}
+
+El equipo es un portátil con un Ryzen~9 8940HX, 24 hilos y 43\,GB de memoria asignados a Linux, y una GPU RTX~5070 de 8\,GB. La capacidad se mide con las
+entradas ya cargadas en el bus. La latencia empieza cuando el productor acepta el envío del registro y termina en la primera lectura de la alerta, en el
+bus o en el almacén.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}[t]{|l|r|}
+\hline
+\textbf{Memoria máxima} & \textbf{MiB} \\
+\hline
+Normalizador & 240 \\
+Cada uno de los seis detectores & 299 \\
+Escritura de eventos & 542 \\
+Bus de eventos & 739 \\
+ClickHouse & 1.443 \\
+Flink, gestor y trabajador & 2.391 y 1.916 \\
+\hline
+\end{tabular}
+\hspace{0.5cm}
+\begin{tabular}[t]{|l|r|r|}
+\hline
+\textbf{Consulta del portal (ms)} & \textbf{p50} & \textbf{p99} \\
+\hline
+Lista de incidentes & 6,1 & 8,4 \\
+Detalle de un incidente & 3,3 & 4,3 \\
+Rutas de ataque & 5,2 & 7,4 \\
+Alertas ordenadas por variedad & 9,0 & 12,2 \\
+Evidencia del incidente & 8,7 & 12,1 \\
+Resumen de situación & 91,0 & 113,0 \\
+\hline
+\end{tabular}
+\caption{Memoria y tiempos de respuesta. Las consultas las hace un solo cliente local, sin contar lo que tarda el navegador en pintar.}
+\label{tab:anx-recursos}
+\end{table}
+
+El coste de los modelos es pequeño: ajustar un bosque del detector de anomalías tarda 0,13 segundos, analizar un informe
+completo, 0,75 segundos con 2,2\,GB de memoria de la GPU, y entrenar el extractor, unos seis minutos.
+
+Los trabajos de Flink suman 20,6 segundos de cálculo, pero 104 desde que se lanza cada uno hasta que se cierra, porque arrancan
+por separado.
+
+\section{Cómo comprobar las cifras}
+
+Las comprobaciones no necesitan los datos originales: recalculan las tablas a partir de las mediciones guardadas y las comparan byte a byte.
+
+\begin{lstlisting}[language=bash,caption={Comprobación de los resultados publicados.},label={lst:evaluacion}]
+.venv/bin/python -m eval.reserve.report --check   # APT3
+.venv/bin/python -m eval.v3.report --check        # version 3 y Splunk
+.venv/bin/python -m eval.perf.report --check      # rendimiento
+.venv/bin/python -m eval.perf.http_tcp --check    # consultas del portal
+\end{lstlisting}
+
+El cálculo de la correlación (\texttt{eval/run\_evaluation.py}) sí lee la base de datos, siempre en modo de solo lectura.

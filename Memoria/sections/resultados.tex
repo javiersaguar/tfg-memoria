@@ -1,79 +1,308 @@
 \chapter{Resultados}
 \label{cap:resultados}
 
-Este capítulo recogerá la evaluación cuantitativa del sistema completo, que se realizará en
-la fase de evaluación una vez construidos los tres pilares. Los resultados parciales obtenidos
-hasta ahora en cada componente se presentan junto a su desarrollo en el
-Capítulo~\ref{cap:desarrollo}; en particular, la reducción de alertas y los falsos positivos
-del Pilar~A se miden en la Sección~\ref{sec:pilarA-evaluacion}, y la tasa de falsas alarmas sobre
-actividad legítima y la validación en datos no vistos, en la Sección~\ref{sec:validacion-externa}; y las
-rutas de ataque, la predicción de técnicas y el bucle neurosimbólico, en la Sección~\ref{sec:pilarB};
-y el orden de los incidentes y de las alertas, en las
-Secciones~\ref{sec:pilarC-evaluacion} y~\ref{sec:pilarC-alertas}. El protocolo se fija \textbf{antes} de ejecutar los
-experimentos, para evitar el sesgo de elegir las métricas una vez conocidos los resultados.
+Cada componente se midió al construirlo, y esas cifras están en su sección del
+Capítulo~\ref{cap:desarrollo}. Este capítulo evalúa el sistema \textbf{completo}, con la segunda versión de los
+patrones (v2) congelada: qué parte de un ataque detecta, qué aporta cada pieza frente a una alternativa más
+simple y si sigue el ritmo de los datos. Incluye los casos en que falla. El detalle y las órdenes para
+repetirlo están en el Anexo~\ref{anx:evaluacion}.
 
 \section{Protocolo de evaluación}
+\label{sec:protocolo}
 
-\subsection{Conjunto de evaluación y verdad conocida}
+El protocolo se escribió antes de medir la cobertura por subpaso, el detector de anomalías con etiquetas
+independientes, el rendimiento y la prueba con APT3. Las cifras de los Pilares~A, B y~C ya se conocían, y aquí se
+recalculan desde los datos guardados. Cada pregunta tiene una \textbf{línea base} que aísla lo que se quiere
+demostrar (Tabla~\ref{tab:lineas-base}).
 
-La evaluación empleará conjuntos de datos públicos cuya actividad maliciosa está documentada:
-las siete campañas de robo de credenciales, los dos días de la emulación de APT29, capturas de
-explotación de vulnerabilidades y de falsificación de credenciales federadas, y las capturas
-atómicas de host de OTRF, de las que el Pilar~A ya emplea 101. La verdad conocida de cada conjunto se consolidará en
-metadatos estructurados (técnicas, equipos, ventanas temporales y, cuando exista, el plan de
-emulación), de modo que todas las métricas se calculen contra la misma referencia.
-
-\subsection{Familias de métricas}
-
-\begin{itemize}
-    \item \textbf{Detección}: precisión, exhaustividad y F1 por técnica y en conjunto; tasa de
-    falsos positivos sobre tráfico benigno etiquetado, que las capturas atómicas no aportan
-    porque son todas maliciosas; cobertura de ATT\&CK.
-    \item \textbf{Correlación multi-etapa}: campañas correctamente reconstruidas, completitud
-    de sus etapas y ratio de reducción de alertas.
-    \item \textbf{Priorización}: presencia del incidente real entre los $K$ primeros,
-    rango recíproco medio y correlación entre la puntuación y la gravedad real.
-    \item \textbf{Razonamiento}: coincidencia entre las rutas derivadas y la ruta del plan de
-    emulación.
-    \item \textbf{Rendimiento}: rendimiento por etapa, latencia de detección (percentiles 50,
-    95 y 99), consumo de recursos y comportamiento con la carga multiplicada por 10 y por 100.
-    \item \textbf{Componentes de aprendizaje}: AUC-ROC y AUC-PR del detector de anomalías;
-    precisión y exhaustividad por técnica del extractor, comparando el modelo base con el
-    afinado; precisión de la predicción de enlaces en el grafo; mejora del orden de la
-    priorización frente a pesos fijos; y coste computacional de cada uno.
-\end{itemize}
-
-\subsection{Líneas base}
-
-Cada aportación se medirá frente a una línea base que la aísla:
-
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
-\begin{tabular}{|c|p{6cm}|p{5cm}|}
+\small
+\begin{tabularx}{\textwidth}{|p{4.6cm}|p{4.1cm}|X|}
 \hline
-\textbf{Línea base} & \textbf{Configuración} & \textbf{Qué demuestra} \\
+\textbf{Pregunta} & \textbf{Se compara con} & \textbf{Respuesta} \\
 \hline
-B1 & Solo reglas Sigma, sin correlación & El valor del CEP \\
-B2 & Solo reglas, sin detección de anomalías & El valor de la detección de anomalías \\
-B3 & Priorización por la gravedad de la regla & El valor de la puntuación contextual \\
-B4 & Razonamiento sin el modelo de grafo & El valor del aprendizaje sobre el grafo \\
-B5 & Las mismas reglas en un SIEM abierto & Una comparación externa (opcional) \\
+¿Qué pasos de un ataque dejan una alerta? & El plan del ejercicio & Entre la cuarta parte y el 44\,\% de los confirmados \\
+¿Qué aporta agrupar en campañas? & B1: alertas de Sigma sueltas & Resume nueve alertas en una campaña, pero reconoce pocas \\
+¿Qué añade el detector de anomalías? & B2: solo reglas & Nada al mismo coste \\
+¿Ordena mejor que la severidad? & B3: severidad de la regla & Sí en Linux; en APT29, no con pocas filas \\
+¿Aporta el aprendizaje sobre el grafo? & B4: técnicas más populares & Los vecinos sí; los modelos aprendidos, no \\
+¿Sigue el ritmo real? & Las capturas a su velocidad & Sí, con seis detectores \\
 \hline
-\end{tabular}
-\caption{Líneas base de la evaluación.}
+\end{tabularx}
+\caption{Preguntas, líneas base y respuesta resumida.}
 \label{tab:lineas-base}
 \end{table}
 
-\subsection{Reproducibilidad}
+Los conjuntos se separan según lo que intervinieron en el diseño, porque de eso depende cuánto vale la cifra:
+\begin{itemize}
+    \item \textbf{Diseño y ajuste}: las 110 capturas del Pilar~A y los dos días de APT29. El primero sirvió para
+    diseñar los patrones y el segundo para ajustar la v2. Sus resultados son retrospectivos.
+    \item \textbf{Validación}: COMISET, el laboratorio propio y AIT.
+    \item \textbf{Reserva}: las dos capturas de \textbf{APT3} de OTRF \cite{otrf}, que no se habían usado en ningún
+    ajuste. La referencia se fijó y se publicó en el repositorio antes de ejecutar el detector.
+\end{itemize}
 
-Toda la evaluación se ejecutará con un único comando que produzca las métricas y las figuras.
-Cada experimento se repetirá al menos tres veces y se informará de la media y la desviación.
-El análisis incluirá de forma explícita los casos en que el sistema falla y su explicación.
+Se dan siempre los recuentos. Los intervalos son del 95\,\% y se obtienen remuestreando capturas enteras
+\cite{efron1993}. Los cálculos deterministas se repitieron dos veces y los tiempos, tres.
 
-% Secciones ocultas hasta la fase de evaluación (F7):
-% \section{Métricas de detección}
-% \section{Métricas de correlación multi-etapa}
-% \section{Métricas de priorización}
-% \section{Métricas de razonamiento}
-% \section{Rendimiento}
-% \section{Discusión}
+\section{Qué parte del ataque se detecta}
+\label{sec:res-deteccion}
+
+MITRE describe el ejercicio de APT29 en 140 subpasos. Que una regla lleve la técnica correcta en algún momento del día
+no demuestra que haya visto la acción. Por eso se exige más: localizar cada subpaso en los \textbf{registros
+originales}, sin mirar las alertas, y contar solo la alerta que salta \textbf{sobre ese mismo registro}. Así se ve en
+qué etapa se pierde cada acción (Figura~\ref{fig:embudo}).
+
+\begin{figure}[htbp]
+\centering
+\input{figuras/embudo}
+\caption{Del plan a la campaña, en subpasos. La técnica se compara a nivel de técnica padre. «Confirmada» significa que la acción
+concreta aparece en los registros originales.}
+\label{fig:embudo}
+\end{figure}
+
+\textbf{En APT29 se alertan 13 de las 51 acciones confirmadas} (25,5\,\%), y nueve de ellas con la técnica correcta.
+La mayor pérdida no está en la ingesta, que solo pierde dos, sino en las reglas: \textbf{36 acciones llegan
+normalizadas y ninguna regla salta sobre ellas}. Siete de las reglas cargadas citan este mismo ejercicio; sin ellas se
+mantienen las 13.
+
+\textbf{En APT3, la reserva, se alertan 10 de 23 acciones} documentadas con CALDERA \textbf{y 15 de 45} con Empire. Es la
+cifra más independiente del trabajo, porque nada se ajustó con esos datos. No indica que el sistema funcione mejor
+que en APT29: son otros ataques, y la referencia se compone de acciones que dejan un rastro claro.
+
+La captura de CALDERA descubrió además un \textbf{defecto del evaluador}. De sus 36.695 alertas, el 99\,\% sale de dos
+reglas que saltan sobre los registros de PowerShell. Una de ellas está escrita para el registro de aplicaciones, pero
+el evaluador solo filtraba por categoría y la aplicaba a cualquier canal. La corrección se mide en la
+Sección~\ref{sec:res-v3}.
+
+\section{Qué aporta la correlación}
+\label{sec:res-correlacion}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{|l|r|r|l||r|}
+\hline
+ & \multicolumn{3}{c||}{\textbf{Las mismas 110 capturas}} & \textbf{Todas} \\
+\textbf{Medida} & \textbf{v1} & \textbf{v2} & \textbf{Diferencia [IC 95\,\%]} & \textbf{v2} \\
+\hline
+Campañas con el patrón correcto & 36/55 & 43/58 & & 53/69 \\
+\quad Precisión & 65,5\,\% & 74,1\,\% & $+8{,}7$ [3,5, 15,0] & 76,8\,\% \\
+Casos esperados que se detectan & 29/66 & 34/66 & $+7{,}6$ [1,6, 14,7] & 38/70 \\
+Reducción sobre la evidencia & 85,9\,\% & 85,6\,\% & $-0{,}3$ [$-1{,}5$, 0,9] & 88,7\,\% \\
+Reducción global & 12,2\,\% & 7,9\,\% & $-4{,}3$ [$-11{,}5$, $-0{,}3$] & 7,8\,\% \\
+\hline
+\end{tabular}
+\caption{Correlación frente a la línea base B1, solo alertas de Sigma, cuya reducción es nula. Diferencias en puntos porcentuales.}
+\label{tab:res-correlacion}
+\end{table}
+
+\textbf{La v2 acierta más y encuentra más} (Tabla~\ref{tab:res-correlacion}), aunque se ajustó con esas mismas
+capturas. Sobre todos los datos, su precisión es del 76,8\,\% [66,1, 86,8]. De las 16 campañas falsas, once son
+ataques reales leídos con el patrón equivocado y cinco son ruido.
+
+\textbf{La reducción global empeora}, y la causa no está en los patrones. Al corregir las palabras clave de Sigma
+aparecieron 1.622 alertas, y 1.605 son de una sola regla que ninguna campaña usa: es la misma regla mal dirigida de
+CALDERA. En actividad normal, en cambio, el resultado es bueno: \textbf{0,95 alertas por equipo y hora y ninguna
+campaña} en 50,6 horas de 15 equipos.
+
+El límite principal es la cobertura. P2 acierta sus nueve campañas, pero solo cubre 7 de los 31 casos esperados. Y
+\textbf{en APT3 ninguna de las 68 acciones documentadas llega a una campaña}. Influyen dos causas:
+\begin{itemize}
+    \item Los tres patrones buscan credenciales, movimiento lateral y escalada. Buena parte de lo que se alerta en
+    APT3 es descubrimiento, que ninguno contempla.
+    \item En CALDERA, una campaña de P1 ocupó 3,3\,MB y superó el límite de 1\,MB del bus de eventos, así que no se
+    publicó. Al ampliar el límite, la campaña aparece, pero tampoco contiene las acciones documentadas.
+\end{itemize}
+
+\section{Qué añade el detector de anomalías}
+\label{sec:res-anomalias}
+
+El AUC de 0,995 de la Sección~\ref{sec:anomalias} mide el \textbf{acuerdo con Sigma}, porque sus etiquetas eran
+ventanas con alertas. Para saber qué añade hacen falta otras etiquetas: el manifiesto del laboratorio y las acciones
+confirmadas de APT29. También hace falta igualar el coste. Se fija cuántas ventanas de cinco minutos puede revisar el
+analista, las que ya marca Sigma, y se busca si la combinación encuentra más dentro de ese presupuesto. Los umbrales se
+calibran en COMISET.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Sigma desde nivel medio} & \textbf{Ataque, lab.} & \textbf{Normales, lab.} & \textbf{APT29, día 1} & \textbf{APT29, día 2} \\
+\hline
+B2: solo Sigma & 4/4 & 3/65 & 6/6 & 7/7 \\
+Sigma + anomalías & 4/4 & \textbf{58/65} & 6/6 & 7/7 \\
+Sigma + volumen de eventos (control) & 4/4 & 3/65 & 6/6 & 7/7 \\
+\hline
+\end{tabular}
+\caption{Ventanas marcadas. Las normales son actividad legítima sin ataque.}
+\label{tab:res-anomalias}
+\end{table}
+
+\textbf{El detector no encuentra ninguna ventana más y pasa de 3 a 58 avisos sobre actividad normal}
+(Tabla~\ref{tab:res-anomalias}). El umbral no se traslada de una red a otra: la mediana de eventos por ventana baja de
+2.183 en COMISET a 46 en el laboratorio. Desde nivel alto gana dos ventanas del segundo día, a cambio de 56
+avisos más. Queda como señal experimental, sin efecto en la prioridad, como preveía el diseño. Un 4/4 por ventana tampoco
+implica ver cada técnica: la inyección que bloqueó Defender no tiene ninguna alerta propia.
+
+\section{Qué ve primero el analista}
+\label{sec:res-orden}
+
+En las campañas, la puntuación da un AUC de 0,65 frente a 0,58 de la severidad, con un intervalo de la diferencia que
+incluye el cero (Sección~\ref{sec:pilarC-evaluacion}). En las alertas, la variedad gana con claridad en AIT, que es Linux
+(Sección~\ref{sec:pilarC-alertas}). Faltaba comprobarlo en Windows: \textbf{cuántas de las 13 acciones con alerta aparecen si
+solo se leen las primeras filas} de cada día (Tabla~\ref{tab:res-orden}).
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{|l|c|c|c|c||c|c|c|c|}
+\hline
+ & \multicolumn{4}{c||}{\textbf{Día 1: 67 filas, 6 acciones}} & \multicolumn{4}{c|}{\textbf{Día 2: 74 filas, 7 acciones}} \\
+\textbf{Filas leídas} & 5 & 10 & 20 & 50 & 5 & 10 & 20 & 50 \\
+\hline
+B3: severidad & \textbf{0,7} & 1,4 & \textbf{2,9} & 3,0 & \textbf{1,2} & \textbf{2,3} & \textbf{4,0} & \textbf{6,5} \\
+Variedad & 0,0 & \textbf{2,0} & 2,0 & \textbf{6,0} & 0,0 & 0,0 & 1,0 & 5,0 \\
+\hline
+\end{tabular}
+\caption{Acciones de APT29 visibles según el orden. Los decimales son el valor esperado al deshacer los empates.}
+\label{tab:res-orden}
+\end{table}
+
+\textbf{La severidad gana en seis de las ocho comparaciones}, al contrario que en AIT. No son ocho pruebas
+independientes, y las filas sin acción conocida pueden contener actividad relevante, pero basta para no generalizar el
+resultado de Linux. Para revisiones cortas en Windows conviene empezar por la severidad, y el portal ofrece los dos
+órdenes.
+
+\section{Razonamiento y modelos aprendidos}
+\label{sec:res-modelos}
+
+\begin{itemize}
+    \item \textbf{Rutas de ataque.} El razonador explica las cuatro campañas del primer día, con el que se diseñó, y tres
+    de las seis del segundo. Tras ajustar las reglas con ese día explica las seis, pero esa cifra ya no es una
+    validación. Una de las cuatro primeras está mal clasificada: \textbf{una ruta coherente no garantiza que la
+    detección sea correcta}.
+    \item \textbf{Predicción de técnicas (B4).} Los actores más parecidos superan a la popularidad (MRR de 0,69 frente a
+    0,61). Los modelos aprendidos no superan a los vecinos (Sección~\ref{sec:pilarB}).
+    \item \textbf{Extracción de técnicas de informes.} En validación cruzada, el modelo en uso logra un F1 de 0,52 por
+    frase y 0,70 por informe, frente a 0,25 y 0,48 del diccionario (Anexo~\ref{anx:ml2}).
+\end{itemize}
+
+\section{Rendimiento}
+\label{sec:res-rendimiento}
+
+Todo se ejecuta en un portátil con 24 hilos y 43\,GB de memoria para Linux. La capacidad se mide con el primer día
+completo de APT29 ya cargado, y la latencia, reproduciendo los dos días \textbf{a su velocidad original}. Son 196.081 y
+587.286 registros, con picos de más de 8.500 en un segundo.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}[t]{|l|r|}
+\hline
+\textbf{Capacidad} & \textbf{Registros/s} \\
+\hline
+Publicación en el bus & 150.147 \\
+Normalización & 25.706 \\
+Sigma, un proceso & 178 \\
+\textbf{Sigma, seis procesos} & \textbf{836} \\
+Escritura de eventos & 25.526 \\
+\hline
+\end{tabular}
+\hspace{0.6cm}
+\begin{tabular}[t]{|l|r|r|r|}
+\hline
+\textbf{Del evento a la alerta (s)} & \textbf{p50} & \textbf{p95} & \textbf{p99} \\
+\hline
+Día 1, publicada & 0,17 & 1,19 & 9,20 \\
+Día 1, consultable & 1,90 & 7,69 & 10,62 \\
+Día 2, publicada & 0,41 & 11,00 & 14,69 \\
+\textbf{Día 2, consultable} & \textbf{1,94} & \textbf{12,02} & \textbf{15,71} \\
+\hline
+\end{tabular}
+\caption{Capacidad por etapa y latencia hasta la alerta. Medias de tres repeticiones.}
+\label{tab:res-rendimiento}
+\end{table}
+
+\textbf{El cuello de botella es la evaluación de las 2.093 reglas}, treinta veces más lenta que la normalización. Con
+seis procesos se acelera 4,7 veces y da las mismas 742 alertas. El minuto más cargado
+trae 1.203 registros por segundo, más de lo que evalúan esos seis procesos, y por eso se forma cola: llega a 18.863
+registros y siempre se vacía, sin pérdidas (Figura~\ref{fig:colas}). \textbf{La mitad de
+las alertas se puede consultar en menos de dos segundos}, y la más lenta tardó 21. Las consultas del portal responden en menos de
+15\,ms en el percentil 99, salvo el resumen general, que tarda 113\,ms.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=0.72\textwidth]{res-colas.pdf}
+\caption{Registros pendientes de evaluar durante las tres reproducciones de cada día a velocidad real.}
+\label{fig:colas}
+\end{figure}
+
+Estas cifras llegan \textbf{hasta la alerta, no hasta la campaña}. La segunda versión de los patrones se ejecuta por lotes:
+los seis trabajos de Flink suman unos 20 segundos de cálculo para el primer día. Tampoco se ha probado con más carga que la
+de las capturas.
+
+\section{Corrección posterior a la reserva}
+\label{sec:res-v3}
+
+Los fallos de APT3 dieron lugar a una versión~3 experimental, con cuatro cambios: aplicar cada regla solo a su registro,
+exigir a P1 al menos dos reglas distintas, añadir un patrón P4 de descubrimiento combinado y partir en páginas las campañas
+grandes. Como APT3 ya se había visto, se fijó otra reserva antes de medir: trece capturas de Splunk Attack Data
+\cite{splunkattack}, con diez pruebas sueltas y una simulación de varias etapas.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|r|c|c|c|c|}
+\hline
+ & & \multicolumn{2}{c|}{\textbf{Con alerta exacta}} & \multicolumn{2}{c|}{\textbf{En una campaña}} \\
+\textbf{Captura} & \textbf{Acciones} & \textbf{v2} & \textbf{v3} & \textbf{v2} & \textbf{v3} \\
+\hline
+Splunk, pruebas sueltas (reserva) & 10 & 9 & 9 & 2 & 5 \\
+Splunk, simulación (reserva) & 7 & 4 & 4 & 1 & 3 \\
+APT3 con CALDERA (ya vista) & 23 & 10 & 10 & 0 & 5 \\
+APT3 con Empire (ya vista) & 45 & 15 & 15 & 0 & 8 \\
+\hline
+\end{tabular}
+\caption{Acciones documentadas que recoge cada versión.}
+\label{tab:res-v3}
+\end{table}
+
+La cobertura mejora (Tabla~\ref{tab:res-v3}), pero al volver sobre los datos anteriores aparece el coste. Cada cambio
+merece una decisión distinta:
+\begin{itemize}
+    \item \textbf{Filtro por registro: conviene adoptarlo.} En el corpus quita 1.647 de las 6.927 alertas, todas de
+    una sola regla, y no toca ninguna de las 69 campañas. En la reserva no se pierde ninguna acción.
+    \item \textbf{P1 más estricto: se descarta.} Elimina ocho campañas falsas, pero también 13 de las 32 correctas.
+    \item \textbf{P4: se descarta en su forma actual.} No abre ninguna campaña en los 15 equipos normales de COMISET, pero abre
+    \textbf{105 en las casi seis horas de actividad legítima del laboratorio}, donde un guion consulta cada poco el usuario y
+    el sistema. No distingue inventariar un equipo de atacarlo.
+    \item \textbf{Páginas: funciona.} Una campaña de 3,4\,MB viaja en nueve partes y se reconstruye idéntica.
+\end{itemize}
+Por eso \textbf{la v2 sigue siendo la versión validada}, y es la que muestra el portal.
+
+\section{Discusión}
+\label{sec:discusion}
+
+\textbf{Lo que mejor funciona son las partes explicables}: patrones que fallan poco cuando saltan, rutas que se pueden seguir
+paso a paso y ninguna campaña falsa en una red real. \textbf{El aprendizaje automático solo aporta donde trabaja con texto}, al
+extraer técnicas de los informes. En anomalías y en el grafo, una alternativa simple iguala o supera al modelo.
+
+\textbf{Lo que más falta es cobertura.} El sistema razona sobre lo que Sigma le entrega, y Sigma no ve entre la mitad y tres
+cuartas partes de las acciones confirmadas. Ni la correlación ni la prioridad pueden recuperar lo que nunca fue una
+alerta. Y como los patrones cubren tres comportamientos, un ataque distinto puede dejar alertas sin llegar a campaña, como
+en APT3.
+
+Cinco cautelas afectan a la lectura de las cifras:
+\begin{itemize}
+    \item \textbf{Las etiquetas las puso una sola persona}, el autor. Hay preparada una revisión a ciegas de 117 casos, aún sin
+    hacer. Con las tres etiquetas dudosas en contra, la precisión sería de 52/69.
+    \item \textbf{Casi todo es Windows de laboratorio}, con ataques concentrados en minutos.
+    \item \textbf{Es una autoevaluación.} Los ejercicios son de MITRE, pero ni la referencia ni el resultado están certificados.
+    \item \textbf{Los autores de las reglas públicas pueden conocer estos ejercicios}, y eso favorecería al sistema.
+    \item \textbf{No hay comparación con un producto comercial ni con otro SIEM abierto}, ni se ha medido el tiempo que ahorra a un
+    analista.
+\end{itemize}

@@ -34,8 +34,11 @@ herramientas de detección existentes, sino transformar su salida en informació
 aportando \textbf{conciencia cibersituacional} y soporte a la decisión al analista.
 
 La validación se realiza sobre conjuntos de datos públicos etiquetados con MITRE ATT\&CK,
-lo que permite contrastar cuantitativamente la precisión de la detección, la reducción del
-volumen de alertas y la calidad de la priorización frente a líneas base establecidas.
+frente a líneas base sencillas y con una captura reservada que no intervino en el diseño. El 77\,\% de
+las 69 campañas detectadas lleva el patrón correcto, y ninguna aparece en 50 horas de actividad normal de una red real. La
+mitad de las alertas se puede consultar en menos de dos segundos. El límite principal es la cobertura de las reglas: solo generan alerta
+entre la cuarta parte y el 44\,\% de las acciones confirmadas de cada ataque. El detector de anomalías y los modelos aprendidos sobre el grafo
+no mejoraron a las alternativas simples, y así se documenta.
 
 \vspace{1em}
 \noindent\textbf{Palabras clave:} conciencia cibersituacional, detección de intrusiones,

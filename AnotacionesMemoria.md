@@ -34,7 +34,7 @@ El detector alcanza un AUC de 0,995 empleando el conjunto completo de caracterí
 
 25-12-2026
 
-**Qué llevar de F7 a la memoria.** Propuesta, a la espera del visto bueno de Javier. Fuentes: los informes `docs/f7-*.md` del código. El cuerpo está en 50 páginas de 60. Con unas 6 de Resultados (hoy 2) y unas 2 de conclusiones, quedaría en torno a 56.
+**Qué llevar de F7 a la memoria.** ✅ Aplicado el 25-12-2026, con una sección más para la v3. Se conserva la propuesta. Fuentes: los informes `docs/f7-*.md` del código. El cuerpo está en 50 páginas de 60. Con unas 6 de Resultados (hoy 2) y unas 2 de conclusiones, quedaría en torno a 56.
 
 *Capítulo de Resultados*
 

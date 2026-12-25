@@ -1,50 +1,81 @@
 \chapter{Conclusiones y trabajo futuro}
 \label{cap:conclusiones}
 
-Las conclusiones y las limitaciones se redactarán al cierre del desarrollo, cuando pueda
-valorarse el grado de cumplimiento de cada objetivo específico. Las líneas de trabajo futuro
-identificadas hasta ahora se recogen a continuación.
+\section{Conclusiones}
 
-% Secciones ocultas hasta el cierre del desarrollo:
-% \section{Conclusiones}
-% TODO: grado de cumplimiento de cada objetivo específico planteado en la introducción;
-% contribuciones efectivamente aportadas; lecciones aprendidas del desarrollo.
-% \section{Limitaciones}
-% TODO: alcance de la validación, dependencia de los conjuntos de datos empleados,
-% aspectos no cubiertos por el prototipo.
+Se ha construido una plataforma que va del registro de un equipo a una lista priorizada de incidentes, con la
+explicación de cada paso a la vista. \textbf{Cumple su objetivo general con dos matices}: las alertas salen en segundos, pero
+las campañas y la prioridad se calculan por lotes, y solo reconoce los comportamientos para los que tiene reglas y
+patrones. Por objetivos específicos:
+
+\begin{enumerate}
+    \item \textbf{Ingerir y normalizar: cumplido.} La telemetría de Windows se convierte a OCSF, lo que no se puede
+    convertir queda en una cola con su motivo y en las reproducciones a velocidad real no se perdió ninguno sin explicación. La
+    parte de red se queda en una fuente de Zeek, sin reglas propias.
+    \item \textbf{Detectar secuencias multi-etapa: cumplido con cobertura parcial.} El 77\,\% de las campañas lleva el
+    patrón correcto y ninguna salta en la actividad normal de una red real. Pero se detectan 38 de los 70 casos esperados
+    y ninguna acción de APT3, la captura independiente, llega a una campaña.
+    \item \textbf{Construir el grafo de ataque: cumplido.} Reúne activos, vulnerabilidades e inteligencia de varias
+    fuentes, y cada dato conserva su procedencia. El inventario de los escenarios es en parte sintético, y así está marcado.
+    \item \textbf{Razonar sobre las rutas: cumplido.} Datalog deriva cada ruta con su árbol de prueba. Con el ataque que no
+    se usó en el diseño explicó tres de las seis campañas, y las seis tras ampliar las reglas.
+    \item \textbf{Priorizar de forma explicable: cumplido en la explicación, sin demostrar en el orden.} Cada puntuación se
+    descompone en factores que se pueden comprobar. La ventaja sobre la severidad no es concluyente con 69 campañas, y el
+    mejor orden de las alertas depende del entorno.
+    \item \textbf{Validar y hacer reproducible: cumplido.} Las cifras se regeneran desde los datos con órdenes documentadas,
+    y hay dos pruebas con la referencia fijada antes de ejecutar el detector. Falta la revisión por una segunda persona.
+\end{enumerate}
+
+\medskip\noindent\textbf{Qué se ha aprendido.} Tres resultados cambiaron la idea inicial del trabajo:
+\begin{itemize}
+    \item \textbf{La capa más débil es la primera.} Se dedicó más esfuerzo a correlacionar y razonar que a las reglas, y es
+    en las reglas donde se pierden más acciones del atacante.
+    \item \textbf{Un buen número puede medir otra cosa.} El AUC de 0,995 del detector de anomalías medía su parecido con
+    Sigma. Con etiquetas independientes y el mismo coste, no añade nada.
+    \item \textbf{Lo simple es difícil de superar.} Los vecinos más parecidos ganan a los modelos aprendidos sobre el grafo, y las
+    reglas solas igualan a las reglas con anomalías. Comparar siempre con una línea base evitó añadir piezas que solo complican.
+\end{itemize}
+
+\section{Limitaciones}
+
+\begin{itemize}
+    \item \textbf{Datos.} Casi todos son de Windows y de laboratorio. La única red real, COMISET, sirvió para medir el ruido. Falta
+    probar ataques mezclados con la actividad de una organización, y ataques que duren semanas.
+    \item \textbf{Etiquetas.} Las ha puesto y revisado una sola persona. Son pocos ataques distintos, y por eso los intervalos
+    son amplios.
+    \item \textbf{Cobertura.} Los tres patrones miran credenciales, movimiento lateral y escalada. El descubrimiento, la recolección
+    y la exfiltración pueden dejar alertas sueltas, pero no una campaña.
+    \item \textbf{Tiempo.} Se ha medido la latencia hasta la alerta en un solo equipo, no hasta la campaña ni con más carga que la de
+    las capturas.
+    \item \textbf{Uso.} El portal no se ha probado con analistas, así que no se sabe cuánto tiempo ahorra. Es de solo lectura, y las
+    respuestas de la demostración son simuladas.
+\end{itemize}
 
 \section{Líneas de trabajo futuro}
 
+Las primeras atacan los límites que han mostrado los resultados:
 \begin{itemize}
-    \item \textbf{Ampliación de la detección.} Incorporar telemetría de red ya disponible en
-    los conjuntos de datos, fuentes de Linux, nuevas familias de ataque y simulaciones propias
-    de campañas completas en el laboratorio aislado. Además de ampliar la cobertura, mostraría
-    que la arquitectura generaliza: una fuente nueva solo requiere un mapeador al esquema OCSF
-    y sus reglas. Esta línea está planificada como ampliación condicionada a que el núcleo del
-    trabajo esté cerrado a finales de febrero.
-    \item \textbf{Cobertura de reglas para la elevación de privilegios.} La validación externa
-    encontró dos falsos negativos que no se deben a los patrones sino a las reglas: la elevación por
-    explotación de un servicio y la inyección de código bloqueada por el antivirus. Una regla
-    propia, por ejemplo para el reconocimiento ejecutado como SYSTEM desde una aplicación de
-    usuario, cerraría el primero.
-    \item \textbf{Validación en Windows del orden de las alertas.} La variedad de reglas ordena mejor que la
-    severidad en Linux, pero el conjunto de Windows elegido no tenía casos suficientes para comprobarlo por
-    filas. Hace falta otro, con varios ataques y actividad normal de fondo.
-    \item \textbf{Más cobertura del razonador y más datos para el aprendizaje sobre el grafo.} El
-    razonador modela el acceso, la escalada, las credenciales y el movimiento lateral, pero no el
-    descubrimiento ni la recolección, y eso limita lo que el bucle neurosimbólico puede verificar. Los
-    modelos de grafo no superaron a los vecinos más próximos con 227 actores: una red neuronal de
-    grafos solo tendría sentido con más escenarios y con las secuencias de técnicas, no solo con sus
-    conjuntos.
-    \item \textbf{Señuelos.} Desplegar credenciales y recursos señuelo en la red real, con una
-    tasa de falsos positivos casi nula. Una credencial señuelo empleada tras un volcado de LSASS
-    reforzaría el patrón de robo de credenciales. Los señuelos expuestos a Internet muestran
-    atacantes oportunistas y no cómo se atacaría una organización concreta, que es lo que
-    aporta el análisis de rutas, y los de alta interacción plantean riesgos técnicos y legales.
-    \item \textbf{Cadena de suministro de software}: extender el razonamiento sobre rutas de
-    ataque a las dependencias del software desplegado.
-    \item \textbf{Generación asistida del grafo}: obtener hechos del grafo de ataque a partir
-    de informes en lenguaje natural.
-    \item \textbf{Validación en producción}: evaluar el sistema sobre telemetría real de una
-    organización, con su volumen y su actividad legítima de fondo.
+    \item \textbf{Más y mejores reglas.} Es donde más se gana: 36 acciones de APT29 llegan normalizadas y ninguna regla
+    salta sobre ellas. El filtro por registro de la versión~3 ya está medido y sería el primer cambio.
+    \item \textbf{Un patrón de descubrimiento que distinga la intención}, por ejemplo por el proceso padre o por
+    lo habitual en cada equipo. El de la versión~3 confunde un inventario con un ataque.
+    \item \textbf{Campañas en flujo}, con un destino que admita actualizaciones, para medir la latencia completa.
+    \item \textbf{Linux y red.} Una fuente nueva solo requiere un mapeador a OCSF y sus reglas. Ya hay conjuntos localizados de los
+    dos tipos, incluidos ataques de denegación de servicio, y probarlos diría si la arquitectura generaliza.
+    \item \textbf{Validación con personas y en producción}: analistas que usen el portal y telemetría real de una organización.
+\end{itemize}
+
+Otras amplían lo que hace el sistema:
+\begin{itemize}
+    \item \textbf{Modelos de lenguaje como apoyo}: un clasificador de alertas de baja latencia, un agente que investigue
+    un incidente, un copiloto en el portal y la redacción del aviso a los responsables. Los datos de este trabajo son públicos
+    y permiten usar un servicio externo. En una organización harían falta modelos locales, para que la telemetría
+    no salga de ella.
+    \item \textbf{Memoria del grafo a lo largo del tiempo}, con una base de datos orientada a agentes, para recordar cómo
+    cambió la red y qué se decidió en incidentes anteriores.
+    \item \textbf{Un razonador con más alcance}, que incluya el descubrimiento y la recolección, y que obtenga hechos a partir
+    de informes en lenguaje natural. Los modelos sobre el grafo solo tendrían sentido con más escenarios y con secuencias
+    de técnicas.
+    \item \textbf{Señuelos y cadena de suministro.} Una credencial señuelo reforzaría el patrón de robo de credenciales, y las
+    rutas de ataque podrían extenderse a las dependencias del software.
 \end{itemize}

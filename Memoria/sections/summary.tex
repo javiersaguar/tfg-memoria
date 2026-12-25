@@ -29,9 +29,13 @@ and explainable prioritisation. The ultimate goal is not to replace existing det
 tooling, but to transform its output into actionable information, providing
 \textbf{cyber situational awareness} and decision support to the analyst.
 
-Validation is carried out on public datasets labelled with MITRE ATT\&CK techniques,
-enabling a quantitative assessment of detection accuracy, alert volume reduction and
-prioritisation quality against established baselines.
+Validation is carried out on public datasets labelled with MITRE ATT\&CK techniques, against
+simple baselines and with a held-out capture that played no part in the design. Of the 69 campaigns
+detected, 77\,\% carry the correct pattern, and none appears in 50 hours of normal activity from a
+real network. Half of the alerts can be queried in under two seconds. The main limitation is rule
+coverage: only between a quarter and 44\,\% of the confirmed actions of each attack raise an alert.
+The anomaly detector and the models learned over the graph did not improve on simple alternatives,
+and this is reported as such.
 
 \vspace{1em}
 \noindent\textbf{Keywords:} cyber situational awareness, intrusion detection, MITRE ATT\&CK,
