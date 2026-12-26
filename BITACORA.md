@@ -61,7 +61,7 @@
 > La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 55 páginas de cuerpo de 60, con Resultados y Conclusiones escritos. **Sin huecos de redacción**: presupuesto y ética cerrados el 26-12. Presentación hecha, en versiones de 20 y 15 minutos (`presentacion/`).
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
-> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. **Plan por bloques en `docs/plan-extras.md`** (código); cada paso se aprueba aparte. **E1.0** (`docs/v4-traduccion.md`) y **el primer bloque de E1.4** (`docs/v4-reglas-propias.md`) hechos, en ramas sin fusionar: la v4 detecta 23 de 51 acciones de APT29 y aún lee ficheros. **Los datos en bruto están en el disco externo** (`docs/datos-en-disco.md`).
+> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. **Plan por bloques en `docs/plan-extras.md`** (código); cada paso se aprueba aparte. **E1.0** (`docs/v4-traduccion.md`), **el primer bloque de E1.4** (`docs/v4-reglas-propias.md`) y **E1.1** (`docs/v4-aperturas.md`) hechos, en ramas sin fusionar: la v4 detecta 23 de 51 acciones de APT29, sin las 13 campañas falsas de Azure, y aún lee ficheros. **Los datos en bruto están en el disco externo** (`docs/datos-en-disco.md`).
 > Lo que sigue es el estado de julio a octubre y se conserva como historia.
 
 - **Fase:** **F2 CERRADA** (30-07-2026, con pendientes reubicados y anotados en el roadmap). **F3 (Pilar A, CEP) arrancando por F3.1.**
@@ -2403,3 +2403,14 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Pruebas.** 56 nuevas: por cada regla, un ataque, casos normales y evasiones. Pasan las 463 del proyecto.
 - **Siguiente paso.** E1.1: contar una vez la pareja de avisos de Windows, que quita las 13 campañas falsas. Pendiente de aprobación.
 - **Archivos tocados (código).** `detection/rules/`, `detection/v4/`, `eval/v4/medir.py`, `eval/resultados/v4/`, `docs/v4-reglas-propias.md`, `docs/plan-extras.md`.
+
+### 2026-12-27 — Una apertura cuenta una vez (E1.1)
+
+- **Hecho.** Windows anota cada acceso a un objeto dos veces, al pedirlo (4656) y al usarlo (4663). La v4 cuenta ya una sola alerta por regla y apertura. **Desaparecen las 13 campañas falsas del agente de Azure**, siguen las 53 correctas y no se pierde ninguna campaña de un ataque. APT29 sigue en 23 de 51.
+- **Decisión.** Se une por el identificador de apertura (`HandleId`), el proceso y el objeto, como indica Microsoft, y no por cercanía en el tiempo, que era la prueba anterior. Sin identificador no se une nada.
+- **Comprobado.** Las 43 alertas quitadas tienen su pareja en los registros crudos, con un programa distinto. 0 diferencias entre la regla traducida y la original.
+- **El filtro por servicio de la v3 no hacía falta.** Desde E1.0 cada regla mira solo su registro: las 1.647 alertas de antivirus ya no salen.
+- **Límite.** Queda una campaña falsa, la abre Sysmon con cuatro aperturas distintas. COMISET no trae registros de Security, así que el efecto en uso normal está sin medir.
+- **Pruebas.** 23 nuevas. Pasan las 486 del proyecto.
+- **Siguiente paso.** E1.2: cargar las reglas públicas que ya existen (PowerShell, caza y otras) y decidir cuáles son alerta y cuáles señal. Pendiente de aprobación.
+- **Archivos tocados (código).** `detection/v4/`, `eval/v4/medir.py`, `eval/resultados/v4/`, `docs/v4-aperturas.md`, `docs/v4-traduccion.md`, `docs/plan-extras.md`.
