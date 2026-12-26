@@ -57,11 +57,11 @@
 - **Autoría (REGLA ESTRICTA):** todos los commits son exclusivamente de Javier Saguar <javisaguarantona@gmail.com>. **Ningún agente de IA debe figurar como autor ni co-autor**: prohibido añadir `Co-Authored-By`, "Generated with", "Assisted by" o cualquier atribución similar en mensajes de commit, PRs o código. Ninguna IA debe ejecutar `git commit`/`git push` de forma autónoma; los comandos se proponen y los ejecuta Javier. Guardián técnico: hook `.githooks/commit-msg` (activar tras clonar con `git config core.hooksPath .githooks`).
 
 ## 4. Estado actual
-> **A 26-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 medida entera, con dos reservas (APT3 y Splunk). La v3 se midió y no se adopta: **la v2 sigue siendo la validada**. Todo se comprueba con `./scripts/evaluar.sh`. Falta la revisión humana de 117 casos.
+> **A 27-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 medida entera, con dos reservas (APT3 y Splunk). La v3 se midió y no se adopta: **la v2 sigue siendo la validada**. Todo se comprueba con `./scripts/evaluar.sh`. Falta la revisión humana de 117 casos.
 > La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 55 páginas de cuerpo de 60, con Resultados y Conclusiones escritos. **Sin huecos de redacción**: presupuesto y ética cerrados el 26-12. Presentación hecha, en versiones de 20 y 15 minutos (`presentacion/`).
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
-> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. **Plan por bloques en `docs/plan-extras.md`** (código); cada paso se aprueba aparte. **E1.0 hecho** (`docs/v4-traduccion.md`): primer paso de la v4, que aún lee ficheros. **Los datos en bruto están en el disco externo** (`docs/datos-en-disco.md`).
+> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. **Plan por bloques en `docs/plan-extras.md`** (código); cada paso se aprueba aparte. **E1.0** (`docs/v4-traduccion.md`) y **el primer bloque de E1.4** (`docs/v4-reglas-propias.md`) hechos, en ramas sin fusionar: la v4 detecta 23 de 51 acciones de APT29 y aún lee ficheros. **Los datos en bruto están en el disco externo** (`docs/datos-en-disco.md`).
 > Lo que sigue es el estado de julio a octubre y se conserva como historia.
 
 - **Fase:** **F2 CERRADA** (30-07-2026, con pendientes reubicados y anotados en el roadmap). **F3 (Pilar A, CEP) arrancando por F3.1.**
@@ -2390,3 +2390,16 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Límite.** La v4 lee ficheros, aún no está conectada a Redpanda. El ruido de las reglas de Security y PowerShell sigue sin medir.
 - **Siguiente paso.** Que Javier decida si se empieza por el primer bloque de reglas nuevas o por E1.1. E0.1 sigue pendiente.
 - **Archivos tocados (código).** `detection/v4/`, `eval/v4/`, `eval/resultados/v4/`, `docs/v4-traduccion.md`, `docs/plan-extras.md`.
+
+### 2026-12-27 — Primer bloque de reglas propias (E1.4)
+
+- **Hecho.** Cinco reglas nuevas en formato Sigma (a1, a2, a3, c1 y f2), solo en la v4. **23 de 51 acciones de APT29**, frente a 16 en E1.0 y 13 en la v2, sin perder ninguna. La v2 sigue intacta.
+- **Lo que no ha empeorado.** Mismo ruido (0,57 alertas por equipo y hora; ninguna es de las reglas propias), ninguna alerta propia en las 74 capturas benignas y las mismas campañas que en E1.0.
+- **Orden.** Las condiciones y los umbrales se confirmaron en la rama antes de la medida final. Los borradores ya se habían probado con esos datos, así que es un filtro, no una prueba de que generalicen.
+- **Fuera de APT29.** 118 alertas revisadas una a una: 110 son del ataque y 8 de programas normales (Winlogbeat y un guion del plan de energía).
+- **Decisión.** f2 y c1 ya no miran la extensión, porque cambiarla era una evasión gratis. Por eso f2 ve también 9.A.1 y 9.A.2, aunque solo porque el programa del ataque se llama `python.exe`. Con otro nombre serían 21.
+- **Decisión.** a1 da una alerta por hora para el mismo proceso y destino. Un programa de APT29 daba 348 iguales.
+- **Límite.** COMISET solo tiene 44 consolas y 11 órdenes de PowerShell, así que el ruido cero dice poco de a2, a3 y f2. f2 es la que más puede molestar en una empresa.
+- **Pruebas.** 56 nuevas: por cada regla, un ataque, casos normales y evasiones. Pasan las 463 del proyecto.
+- **Siguiente paso.** E1.1: contar una vez la pareja de avisos de Windows, que quita las 13 campañas falsas. Pendiente de aprobación.
+- **Archivos tocados (código).** `detection/rules/`, `detection/v4/`, `eval/v4/medir.py`, `eval/resultados/v4/`, `docs/v4-reglas-propias.md`, `docs/plan-extras.md`.
