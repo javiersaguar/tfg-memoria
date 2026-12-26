@@ -61,7 +61,7 @@
 > La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 55 páginas de cuerpo de 60, con Resultados y Conclusiones escritos. **Sin huecos de redacción**: presupuesto y ética cerrados el 26-12. Presentación hecha, en versiones de 20 y 15 minutos (`presentacion/`).
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
-> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. **Plan por bloques en `docs/plan-extras.md`** (código), pendiente de aprobación.
+> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. **Plan por bloques en `docs/plan-extras.md`** (código); cada paso se aprueba aparte. **Los datos en bruto están en el disco externo** (`docs/datos-en-disco.md`).
 > Lo que sigue es el estado de julio a octubre y se conserva como historia.
 
 - **Fase:** **F2 CERRADA** (30-07-2026, con pendientes reubicados y anotados en el roadmap). **F3 (Pilar A, CEP) arrancando por F3.1.**
@@ -2320,3 +2320,15 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Queda a mano.** Revisión a ciegas de los 117 casos, precio real del portátil si se quiere poner, y ensayo.
 - **Siguiente paso.** E0.1 del plan de extras (`docs/plan-extras.md`, `docs/ROADMAP.md` §5).
 - **Archivos tocados.** `Memoria/sections/` (aspectos, presupuesto, desarrollo, pilarA, pilarB, cti, validacion, resultados, conclusiones), `Memoria/anexos/` (implementacion, licencias), `Memoria/ref.bib`.
+
+### 2026-12-26 — Datos en el disco externo y decisiones de los extras (E0.3)
+
+- **Datos.** Unos 70 GB pasan a `D:\TFG-datos`. Los 2.387 ficheros copiados se releyeron enteros y sus SHA-256 coinciden; solo entonces se borraron los originales. En `data/` quedan enlaces, así que el código no cambia.
+- **En el equipo se queda** lo que hace falta sin el disco: APT29, APT3, las capturas sueltas y el historial de git de OTRF, el laboratorio propio y los resultados. Las capturas sueltas y el historial volvieron desde el disco porque tres comprobaciones los piden.
+- **Comprobado.** Las 11 comprobaciones de `scripts/evaluar.sh` salen correctas con el disco desmontado. Los 194 tests y las diez fuentes de la demo, con el disco conectado.
+- **Decisión: el modelo también verá resúmenes de proceso sin alerta**, como señal débil. No puede abrir una campaña solo. Cambia lo fijado en FB.1.
+- **Modelos de E3.** Jev no tiene nivel gratuito. Se empieza por dos abiertos que, según sus autores, caben en 8 GB: Laya y Rizzo Flow. Jev queda como referencia de pago, de unos céntimos. Ninguno se ha probado aún.
+- **Reserva de Windows.** En disco no queda ninguna: las 98 capturas sueltas de OTRF ya se usaron, y las etiquetas de COMISET LAB las pone otro sistema de reglas. Se propone un sorteo de Splunk Attack Data sobre metadatos.
+- **Pendiente.** Compactar el disco virtual de WSL para que `C:` recupere el espacio. Aprobar la descarga de la reserva.
+- **Siguiente paso.** E0.1.
+- **Archivos tocados (código).** `docs/datos-en-disco.md`, `docs/plan-extras.md`, `docs/ROADMAP.md`.
