@@ -61,7 +61,7 @@
 > La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 55 páginas de cuerpo de 60, con Resultados y Conclusiones escritos. **Sin huecos de redacción**: presupuesto y ética cerrados el 26-12. Presentación hecha, en versiones de 20 y 15 minutos (`presentacion/`).
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
-> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. Orden e ideas nuevas en ROADMAP §5.
+> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. **Plan por bloques en `docs/plan-extras.md`** (código), pendiente de aprobación.
 > Lo que sigue es el estado de julio a octubre y se conserva como historia.
 
 - **Fase:** **F2 CERRADA** (30-07-2026, con pendientes reubicados y anotados en el roadmap). **F3 (Pilar A, CEP) arrancando por F3.1.**
@@ -2314,8 +2314,9 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Presupuesto (Anexo B).** 9.750,01 € con IVA. Son 360 horas (12 ECTS a 30 horas) a 17,70 €/h, según el convenio de consultoría y la cotización de 2026, más ocho meses de amortización del portátil. Todo con fuente publicada. **Dos datos son supuestos:** el precio es el de la tienda del fabricante (2.899 €), no el pagado, y el reparto de horas por tarea es una estimación.
 - **Ética (Anexo A).** Corregidas cuatro frases que ya no eran ciertas. La principal: decía que ningún dato venía de una red real, y COMISET sí. Añadidos los sesgos medidos y una cota del consumo del desarrollo.
 - **Coherencia.** El 741 y el 742 del primer día de APT29 son correctos los dos: v1 y v2 del evaluador. Ahora se explica, igual que los 290 y 360 del segundo. De las 292 alertas de una sola regla, 286 saltan en menos de nueve segundos, y no en ocho minutos. Ajustados el papel de los pesos aprendidos, la caducidad de los indicadores y las licencias de componentes que no se usan.
+- **Cobertura ATT&CK corregida.** La tabla contaba 2.301 reglas cargadas, pero el detector ejecuta 2.093: las 208 de PowerShell nunca se cargaron. Queda en 292 técnicas y un 11,6 % de activación. Explica parte de la pérdida: nueve de las 36 acciones sin alerta son de PowerShell.
 - **Comprobado.** Las cifras publicadas de APT3, v3 y rendimiento se recalculan iguales. Compila sin citas ni referencias rotas: 113 páginas, 55 de cuerpo. Páginas nuevas revisadas a la vista.
 - **Para la tutora.** La normativa llama «capítulos obligatorios» a los de impacto y presupuesto, y aquí son los anexos A y B. Si los quiere en el cuerpo, ocupan cinco páginas y se llega justo a 60.
 - **Queda a mano.** Revisión a ciegas de los 117 casos, precio real del portátil si se quiere poner, y ensayo.
-- **Siguiente paso.** Plan de los extras, en el ROADMAP, pendiente de aprobación.
-- **Archivos tocados.** `Memoria/sections/` (aspectos, presupuesto, desarrollo, pilarA, pilarB, cti, validacion, resultados), `Memoria/anexos/` (implementacion, licencias), `Memoria/ref.bib`.
+- **Siguiente paso.** E0.1 del plan de extras (`docs/plan-extras.md`, `docs/ROADMAP.md` §5).
+- **Archivos tocados.** `Memoria/sections/` (aspectos, presupuesto, desarrollo, pilarA, pilarB, cti, validacion, resultados, conclusiones), `Memoria/anexos/` (implementacion, licencias), `Memoria/ref.bib`.

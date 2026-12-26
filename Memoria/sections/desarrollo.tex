@@ -616,23 +616,24 @@ datos procesados (Tabla~\ref{tab:cobertura-attack}).
 \hline
 \textbf{Indicador} & \textbf{Valor} \\
 \hline
-Reglas cargadas & 2.301 \\
-Reglas sin etiqueta ATT\&CK & 238 (10,3\,\%) \\
-Técnicas con cobertura potencial & 300 \\
-\quad de las cuales subtécnicas & 177 \\
+Reglas cargadas & 2.093 \\
+Reglas sin etiqueta ATT\&CK & 224 (10,7\,\%) \\
+Técnicas con cobertura potencial & 292 \\
+\quad de las cuales subtécnicas & 173 \\
 Técnicas observadas en los datos & 34 \\
-Tasa de activación & 11,3\,\% \\
+Tasa de activación & 11,6\,\% \\
 \hline
 \end{tabular}
 \caption{Cobertura ATT\&CK del sistema.}
 \label{tab:cobertura-attack}
 \end{table}
 
-Tener reglas para una técnica no equivale a detectarla. Parte de las 266 técnicas sin activar no
+Tener reglas para una técnica no equivale a detectarla. Parte de las 258 técnicas sin activar no
 aparece en los escenarios procesados, y eso motivó el laboratorio de emulación propio. Pero otra parte sí ocurre y
 se escapa: la evaluación localizó 36 acciones de APT29 que llegan normalizadas sin que salte ninguna
-regla (Sección~\ref{sec:res-deteccion}). La tabla es una foto de la primera versión. La
-evaluación usa 2.093 reglas.
+regla (Sección~\ref{sec:res-deteccion}). Una causa es conocida: el
+repositorio tiene otras 208 reglas para los registros de PowerShell que el detector no carga, porque falta traducir sus campos
+a OCSF. Añadirían ocho técnicas a la tabla.
 
 \subsubsection{Rendimiento}
 
