@@ -2342,3 +2342,12 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Pendiente.** Que Javier apruebe la descarga. Para campañas completas hace falta otra sesión de laboratorio.
 - **Siguiente paso.** Descargar y sellar la reserva, y después E0.1.
 - **Archivos tocados (código).** `eval/windows_reserve/`, `docs/reserva-windows.md`, `docs/plan-extras.md`, `docs/datos-en-disco.md`, `scripts/evaluar.sh`.
+
+### 2026-12-26 — Reserva descargada y propuesta de usar COMISET entero
+
+- **Reserva (E0.2).** 118 de las 120 capturas están en `D:\TFG-datos\reserva-windows`, con su SHA-256 comprobado y sin abrir hasta E7. Windows Defender bloqueó las otras dos; se cuentan como descartes y no se ha tocado el antivirus.
+- **COMISET.** No hay nada más que descargar: el fichero real completo ya está en el disco, con 202,3 millones de registros y 1.792 horas de equipo. Solo se habían usado 110.
+- **Propuesta (E0.4).** Partirlo por fecha: una parte para quitar falsas alarmas y aprender lo normal, y otra solo para comprobar. No sube por sí solo las acciones detectadas, porque es actividad normal.
+- **Corregido el plan de escalabilidad.** Cada equipo activo emite de media 31 registros por segundo, no 9: la muestra recortaba las horas cargadas. Los 836 registros/s de hoy cubren unos 27 equipos, no 90. La cifra errónea solo estaba en `docs/plan-extras.md`.
+- **Siguiente paso.** Que Javier apruebe E0.4; E0.1 sigue pendiente.
+- **Archivos tocados (código).** `docs/plan-extras.md`, `docs/reserva-windows.md`, `docs/datos-en-disco.md`.
