@@ -2332,3 +2332,13 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Pendiente.** Compactar el disco virtual de WSL para que `C:` recupere el espacio. Aprobar la descarga de la reserva.
 - **Siguiente paso.** E0.1.
 - **Archivos tocados (código).** `docs/datos-en-disco.md`, `docs/plan-extras.md`, `docs/ROADMAP.md`.
+
+### 2026-12-26 — Sorteo de la reserva de Windows (E0.2)
+
+- **Hecho.** Sorteadas 120 capturas de Splunk Attack Data: 95 técnicas y 25 familias, 637 MB. Solo se han leído fichas, tamaños y SHA-256; no se ha descargado ni abierto ninguna captura.
+- **Sin elegir a mano.** Los criterios se subieron antes del sorteo (`ff04979`) y la semilla es el propio commit de Splunk.
+- **Por qué 120.** La v2 ya alertaba nueve de las diez pruebas sueltas de F7. Con 80 capturas útiles, una mejora del 10 % se ve el 82 % de las veces; con 40, el 21 %.
+- **Límite.** La mitad ocupa menos de 28 kB: miden acciones sueltas, no campañas ni falsos positivos.
+- **Pendiente.** Que Javier apruebe la descarga. Para campañas completas hace falta otra sesión de laboratorio.
+- **Siguiente paso.** Descargar y sellar la reserva, y después E0.1.
+- **Archivos tocados (código).** `eval/windows_reserve/`, `docs/reserva-windows.md`, `docs/plan-extras.md`, `docs/datos-en-disco.md`, `scripts/evaluar.sh`.
