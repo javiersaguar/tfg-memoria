@@ -2351,3 +2351,17 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Corregido el plan de escalabilidad.** Cada equipo activo emite de media 31 registros por segundo, no 9: la muestra recortaba las horas cargadas. Los 836 registros/s de hoy cubren unos 27 equipos, no 90. La cifra errónea solo estaba en `docs/plan-extras.md`.
 - **Siguiente paso.** Que Javier apruebe E0.4; E0.1 sigue pendiente.
 - **Archivos tocados (código).** `docs/plan-extras.md`, `docs/reserva-windows.md`, `docs/datos-en-disco.md`.
+
+### 2026-12-26 — Por qué se detectan 13 de 51 acciones de APT29 y plan para subirlo
+
+- **Hecho.** Revisadas una a una las 38 acciones que no dan alerta, y evaluadas todas las reglas de Windows de Sigma con sus campos originales sobre los dos días de APT29. No se ha cambiado nada del sistema. Plan detallado en `docs/plan-extras.md`, E1.
+- **Error encontrado en la traducción de Sigma a OCSF.** 340 de las 2.093 reglas cargadas no pueden saltar, porque la traducción pierde campos que piden. Y las de borrado del registro saltan también con escrituras: 39 de las 48 alertas publicadas como ruido en COMISET son ese error.
+- **Escalera medida.** Hoy, 13. Con la traducción arreglada, 16. Con el resto de reglas y mapeadores, 18. Con las de caza, 22. Las otras 29 no las cubre ninguna regla pública de Sigma.
+- **Objetivo, sin medir:** de 33 a 38 con reglas propias de comportamiento y secuencias. Dos acciones no se distinguen de un uso normal.
+- **Detección mixta.** Ayuda, pero por el contexto antes que por un modelo: 15 de esas 29 acciones las hace un proceso que también tiene una alerta de nivel medio o superior.
+- **Contra el sobreajuste.** Cinco condiciones por regla, y dos cifras siempre: APT29 como caso conocido y la reserva sellada como generalización.
+- **COMISET entero (E0.4), aprobado.** Extracción en marcha, solo hacia el disco externo: el programa se niega a escribir en el interno. El resultado irá en otra entrada.
+- **Pendiente de decidir.** Empezar por E1.0. Descargar evtx-baseline y DEDALE. Corregir en la memoria «2.093 reglas» y el origen del ruido de COMISET.
+- **Corrección.** En el plan de extras ponía 15 de 51. La cifra correcta es 13, que es la que ya daba la memoria.
+- **Siguiente paso.** E1.0, si Javier lo aprueba. E0.1 sigue pendiente.
+- **Archivos tocados (código).** `docs/plan-extras.md`, `docs/datos-en-disco.md`, `detection/evaluation/fa_comiset_completo.py` y su prueba.
