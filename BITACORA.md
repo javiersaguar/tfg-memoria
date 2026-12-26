@@ -61,7 +61,7 @@
 > La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 55 páginas de cuerpo de 60, con Resultados y Conclusiones escritos. **Sin huecos de redacción**: presupuesto y ética cerrados el 26-12. Presentación hecha, en versiones de 20 y 15 minutos (`presentacion/`).
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
-> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. **Plan por bloques en `docs/plan-extras.md`** (código); cada paso se aprueba aparte. **Los datos en bruto están en el disco externo** (`docs/datos-en-disco.md`).
+> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. **Plan por bloques en `docs/plan-extras.md`** (código); cada paso se aprueba aparte. **E1.0 hecho** (`docs/v4-traduccion.md`): primer paso de la v4, que aún lee ficheros. **Los datos en bruto están en el disco externo** (`docs/datos-en-disco.md`).
 > Lo que sigue es el estado de julio a octubre y se conserva como historia.
 
 - **Fase:** **F2 CERRADA** (30-07-2026, con pendientes reubicados y anotados en el roadmap). **F3 (Pilar A, CEP) arrancando por F3.1.**
@@ -2376,3 +2376,17 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Corrección.** El plan estimaba 6 millones de registros y dos horas para pasarlo por el sistema. Son 2,3 millones y unos 47 minutos a 836 registros/s. Aún no se ha pasado.
 - **Siguiente paso.** E1.0, si Javier lo aprueba. E0.1 sigue pendiente.
 - **Archivos tocados (código).** `docs/plan-extras.md`, `docs/datos-en-disco.md`.
+
+### 2026-12-26 — Traducción de Sigma rehecha (E1.0) y propuesta de reglas nuevas
+
+- **Hecho (E1.0).** Las mismas reglas de Sigma, bien traducidas: **16 de 51 acciones de APT29** en lugar de 13, sin perder ninguna, y las 53 campañas correctas de la v2 conservadas. La v2 no se ha tocado; esto es el primer paso de la v4.
+- **Corrección importante.** Las reglas de la v2 que no podían saltar son **497 de 2.093, no 340**: 16 críticas y 235 altas. La primera cuenta solo miraba los campos que faltaban. Pueden saltar 1.596, no 1.753. En la memoria sigue poniendo «2.093 reglas» sin matizar.
+- **Cómo se sabe que ahora está bien.** Dos pruebas automáticas: cada una de las 2.086 reglas cargadas salta con un registro fabricado para ella, y la traducida coincide con la original en 4,9 millones de registros. Además pasa los 186 casos de regresión de SigmaHQ; la v2 pasaba 159.
+- **Diseño.** Una sola tabla que leen el normalizador y las reglas, en vez de dos listas que podían contradecirse. Se retiran 7 reglas que no pueden saltar en ningún sistema.
+- **Ruido.** 0,57 alertas por equipo y hora en 1.269 horas de COMISET, frente a 2,59 de la v2. El 59 % es Deep Freeze, un programa del aula.
+- **Efecto no buscado.** Aparecen 25 campañas nuevas y 13 son falsas: el agente de Azure abre LSASS y Windows lo anota dos veces. Contar la pareja una vez las quita sin perder nada. Va a E1.1.
+- **¿Una versión más nueva de Sigma?** Comparada con la del 22-12-2026: trae 30 reglas nuevas y corrige 159, pero **no detecta ni una acción más**. Conviene actualizar por mantenimiento, dentro de E1.2. 26 acciones no las cubre ninguna regla pública.
+- **Propuesta de reglas propias (E1.4), sin implementar.** 16 borradores medidos, que añadirían hasta 21 acciones. Cinco reglas están listas para un primer bloque: llevarían de 16 a 21. Con todo, el techo es 41, y once de esas acciones dependen de reglas que solo han cazado algo en APT29.
+- **Límite.** La v4 lee ficheros, aún no está conectada a Redpanda. El ruido de las reglas de Security y PowerShell sigue sin medir.
+- **Siguiente paso.** Que Javier decida si se empieza por el primer bloque de reglas nuevas o por E1.1. E0.1 sigue pendiente.
+- **Archivos tocados (código).** `detection/v4/`, `eval/v4/`, `eval/resultados/v4/`, `docs/v4-traduccion.md`, `docs/plan-extras.md`.
