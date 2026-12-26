@@ -2365,3 +2365,14 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Corrección.** En el plan de extras ponía 15 de 51. La cifra correcta es 13, que es la que ya daba la memoria.
 - **Siguiente paso.** E1.0, si Javier lo aprueba. E0.1 sigue pendiente.
 - **Archivos tocados (código).** `docs/plan-extras.md`, `docs/datos-en-disco.md`, `detection/evaluation/fa_comiset_completo.py` y su prueba.
+
+### 2026-12-26 — COMISET REAL entero en el disco externo (E0.4)
+
+- **Hecho.** Leídos los 202.304.794 registros sin fallos, en 2 h 3 min. Partidos por fecha: 1.269 horas de equipo para ajustar y 519 para comprobar. El equipo con Atomic Red Team queda apartado.
+- **Guardado.** 2.404.211 registros en 1.782 ficheros, 0,95 GB comprimidos, todo en `D:\TFG-datos\external\comiset\real-completo`. De los accesos entre procesos solo se guardan los que van a LSASS; el resto está contado por hora.
+- **Comprobado.** Las líneas de cada fichero coinciden con el manifiesto. Hay 226 registros repetidos, copias exactas, que se quitan al cargar. Huellas en `SHA256SUMS`. En el disco interno no se ha escrito ningún dato.
+- **Lo que enseña.** El 99,3 % de COMISET son accesos entre procesos. Solo hay procesos nuevos en 816 de las 1.788 horas de las dos partes, 34.307 en total. El ruido de las reglas de procesos se dará también por hora con procesos nuevos, para no hacerlo parecer menor.
+- **Límite.** No hay registros de Security ni de PowerShell, ni servicios instalados. Para esas reglas siguen haciendo falta evtx-baseline o DEDALE.
+- **Corrección.** El plan estimaba 6 millones de registros y dos horas para pasarlo por el sistema. Son 2,3 millones y unos 47 minutos a 836 registros/s. Aún no se ha pasado.
+- **Siguiente paso.** E1.0, si Javier lo aprueba. E0.1 sigue pendiente.
+- **Archivos tocados (código).** `docs/plan-extras.md`, `docs/datos-en-disco.md`.
