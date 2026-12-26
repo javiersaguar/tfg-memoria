@@ -57,8 +57,8 @@
 - **Autoría (REGLA ESTRICTA):** todos los commits son exclusivamente de Javier Saguar <javisaguarantona@gmail.com>. **Ningún agente de IA debe figurar como autor ni co-autor**: prohibido añadir `Co-Authored-By`, "Generated with", "Assisted by" o cualquier atribución similar en mensajes de commit, PRs o código. Ninguna IA debe ejecutar `git commit`/`git push` de forma autónoma; los comandos se proponen y los ejecuta Javier. Guardián técnico: hook `.githooks/commit-msg` (activar tras clonar con `git config core.hooksPath .githooks`).
 
 ## 4. Estado actual
-> **A 25-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 medida entera, con dos reservas (APT3 y Splunk). La v3 se midió y no se adopta: **la v2 sigue siendo la validada**. Todo se comprueba con `./scripts/evaluar.sh`. Falta la revisión humana de 117 casos.
-> La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 55 páginas de cuerpo de 60, con Resultados y Conclusiones escritos. **Huecos:** horas y precio del equipo en el presupuesto, y cuatro grupos de referencias en el estado del arte.
+> **A 26-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 medida entera, con dos reservas (APT3 y Splunk). La v3 se midió y no se adopta: **la v2 sigue siendo la validada**. Todo se comprueba con `./scripts/evaluar.sh`. Falta la revisión humana de 117 casos.
+> La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 55 páginas de cuerpo de 60, con Resultados y Conclusiones escritos. **Sin huecos de redacción**: presupuesto y ética cerrados el 26-12. Presentación hecha, en versiones de 20 y 15 minutos (`presentacion/`).
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
 > **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. Orden e ideas nuevas en ROADMAP §5.
@@ -2307,3 +2307,15 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Comprobado.** Compila sin referencias rotas. El cuerpo sigue en 55 páginas.
 - **Siguiente paso.** Presentación: guion, identidad y escenas propuestos, pendientes de aprobación.
 - **Archivos tocados.** `Memoria/sections/estadoarte.tex`, `Memoria/ref.bib`, `BITACORA.md`.
+
+### 2026-12-26 — Presentación de la defensa y cierre de la memoria
+
+- **Presentación.** Dos versiones, de 20 y 15 minutos, en `presentacion/`, con guion y tiempos. Cada una es un HTML que funciona sin conexión. Las cifras se han cotejado con la memoria.
+- **Presupuesto (Anexo B).** 9.750,01 € con IVA. Son 360 horas (12 ECTS a 30 horas) a 17,70 €/h, según el convenio de consultoría y la cotización de 2026, más ocho meses de amortización del portátil. Todo con fuente publicada. **Dos datos son supuestos:** el precio es el de la tienda del fabricante (2.899 €), no el pagado, y el reparto de horas por tarea es una estimación.
+- **Ética (Anexo A).** Corregidas cuatro frases que ya no eran ciertas. La principal: decía que ningún dato venía de una red real, y COMISET sí. Añadidos los sesgos medidos y una cota del consumo del desarrollo.
+- **Coherencia.** El 741 y el 742 del primer día de APT29 son correctos los dos: v1 y v2 del evaluador. Ahora se explica, igual que los 290 y 360 del segundo. De las 292 alertas de una sola regla, 286 saltan en menos de nueve segundos, y no en ocho minutos. Ajustados el papel de los pesos aprendidos, la caducidad de los indicadores y las licencias de componentes que no se usan.
+- **Comprobado.** Las cifras publicadas de APT3, v3 y rendimiento se recalculan iguales. Compila sin citas ni referencias rotas: 113 páginas, 55 de cuerpo. Páginas nuevas revisadas a la vista.
+- **Para la tutora.** La normativa llama «capítulos obligatorios» a los de impacto y presupuesto, y aquí son los anexos A y B. Si los quiere en el cuerpo, ocupan cinco páginas y se llega justo a 60.
+- **Queda a mano.** Revisión a ciegas de los 117 casos, precio real del portátil si se quiere poner, y ensayo.
+- **Siguiente paso.** Plan de los extras, en el ROADMAP, pendiente de aprobación.
+- **Archivos tocados.** `Memoria/sections/` (aspectos, presupuesto, desarrollo, pilarA, pilarB, cti, validacion, resultados), `Memoria/anexos/` (implementacion, licencias), `Memoria/ref.bib`.

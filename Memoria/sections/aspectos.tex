@@ -15,12 +15,14 @@ dato personal en el sentido del Reglamento General de Protección de Datos: nomb
 usuario, identificadores de cuenta, nombres de equipo, direcciones IP y, de forma indirecta,
 el patrón de actividad de personas identificables.
 
-En el ámbito de este trabajo, la exposición se limita de tres maneras. En primer lugar, los
-datos empleados proceden exclusivamente de \textbf{conjuntos públicos capturados en entornos
-de laboratorio} construidos al efecto, en los que las cuentas y equipos son ficticios y no
-corresponden a personas reales. En segundo lugar, no se ha procesado telemetría de ningún
-sistema en producción, propio o de terceros. Y en tercer lugar, los datos permanecen
-localmente en el entorno de desarrollo, sin transferencia a servicios externos.
+En este trabajo, casi todos los datos proceden de \textbf{entornos de laboratorio}, públicos o propios,
+con cuentas y equipos ficticios. Hay \textbf{una excepción}: COMISET recoge la actividad de los
+equipos de una red universitaria real \cite{comiset}. Lo publicaron sus autores con una licencia abierta,
+y aquí solo se ha
+usado para contar falsas alarmas y calibrar umbrales. Se eligieron unas horas por equipo antes de detectar
+nada, los equipos se identifican con un código en lugar de su nombre y no se ha estudiado la conducta de
+ninguna persona. Aparte de ese conjunto, no se ha recogido telemetría de ningún sistema en producción, y
+toda la evaluación se ha hecho en local, sin enviar datos a servicios externos.
 
 De cara a un eventual despliegue en un entorno real, el sistema plantearía las obligaciones
 habituales de esta categoría de tratamiento: existencia de base jurídica —típicamente el
@@ -50,9 +52,9 @@ abiertos utilizados y el repositorio comunitario de reglas de detección son rec
 publicados precisamente con finalidad defensiva. El trabajo no genera conocimiento ofensivo
 nuevo ni descubre técnicas no documentadas. La segunda es que la orientación del sistema es
 exclusivamente \textbf{detectiva}: el objetivo es reconocer estas técnicas cuando ocurren, no
-facilitar su ejecución. La tercera es que la emulación de comportamiento adversario, prevista
-en fases posteriores, se realizará únicamente sobre entornos de laboratorio aislados y
-controlados.
+facilitar su ejecución. La tercera es que las técnicas solo se han
+ejecutado en una máquina virtual propia y aislada, con pruebas públicas y sin \textit{malware} real
+(Sección~\ref{sec:laboratorio}). Las que bloqueó Windows Defender se dejaron bloqueadas.
 
 \section{Sesgo, fiabilidad y supervisión humana}
 
@@ -72,36 +74,39 @@ interrumpe conexiones. Ordena y justifica, mientras que la decisión permanece e
 Esta delimitación es deliberada y se considera apropiada para el estado actual de madurez de
 este tipo de sistemas.
 
-Debe reconocerse asimismo una limitación inherente al enfoque de evaluación adoptado: los
-conjuntos de datos empleados provienen de laboratorios y de campañas concretas, por lo que
-los resultados obtenidos no son directamente extrapolables a la diversidad de un entorno de
-producción real. Esta limitación se explicita en el análisis de resultados y en las
-conclusiones.
+También se han medido los sesgos conocidos, que son tres:
+\begin{itemize}
+    \item \textbf{Lo que no se ve.} En APT29 se alerta la cuarta parte de las acciones confirmadas. Una
+    lista de incidentes vacía no demuestra que no haya ataque, y el portal enseña qué técnicas no se
+    vigilan.
+    \item \textbf{De dónde vienen los datos.} Casi todos son de Windows y de laboratorio. En Linux solo
+    se ha medido el orden de las alertas, y su resultado no se repitió en Windows
+    (Sección~\ref{sec:res-orden}).
+    \item \textbf{Quién revisa.} La clasificación a mano la hizo el autor. La evidencia de cada caso está
+    en el Anexo~\ref{anx:revision-fp} para que otra persona pueda comprobarla.
+\end{itemize}
 
 \section{Licencias y propiedad intelectual}
 
-El trabajo se apoya íntegramente en componentes de código abierto y conjuntos de datos
-públicos, cuyas condiciones de uso se han verificado y respetado. Los conjuntos de datos
-empleados se distribuyen bajo licencias que permiten su uso con fines de investigación, y las
-bases de conocimiento y formatos utilizados —MITRE ATT\&CK, OCSF, STIX, Sigma— son recursos
+El trabajo se apoya en componentes de código abierto o de uso gratuito y en conjuntos de datos
+públicos, cuyas condiciones de uso se han revisado. Los conjuntos de datos con los que se
+evalúa la detección tienen licencias que permiten su uso con fines de investigación, y las bases de conocimiento y formatos utilizados —MITRE ATT\&CK, OCSF, STIX, Sigma— son recursos
 abiertos publicados para su adopción por la comunidad.
 
 El Anexo~\ref{anx:licencias} detalla la licencia de cada componente, conjunto de datos y
-base de conocimiento. Dos casos merecen mención: el bus de eventos se distribuye bajo una
-licencia de código fuente disponible que permite su uso gratuito salvo para ofrecerlo como
-servicio comercial, y el modelo de lenguaje previsto para la extracción de técnicas se
-publica bajo una licencia abierta con restricciones de uso responsable, compatibles con la
-finalidad defensiva del trabajo.
+base de conocimiento. Dos casos merecen mención. El bus de eventos tiene una licencia de código fuente
+disponible, que permite su uso gratuito salvo para ofrecerlo como servicio comercial. Y dos materiales no
+se redistribuyen, solo se usan copias locales: los informes de Microsoft, que conservan sus derechos, y las
+alertas publicadas con un artículo, cuyo repositorio no declara licencia.
 
 \section{Impacto social y económico}
 
 El impacto potencial más directo del trabajo se sitúa en el ámbito de las organizaciones que
 carecen de capacidad para operar un centro de operaciones de seguridad dotado. Las
 herramientas comerciales que proporcionan capacidades equivalentes tienen un coste que las
-sitúa fuera del alcance de una parte considerable del tejido empresarial. Una arquitectura
-construida íntegramente sobre componentes abiertos, desplegable sobre recursos modestos y
-que reduce el volumen de alertas a revisar, reduce la barrera de entrada a este tipo de
-capacidades.
+sitúa fuera del alcance de una parte considerable del tejido empresarial. Este sistema no tiene coste de
+licencias, cabe en un solo portátil y su desarrollo se valora en unos 9.750\,€
+(Anexo~\ref{cap:presupuesto}), lo que baja esa barrera de entrada.
 
 Debe señalarse, no obstante, que la reducción de la barrera tecnológica no elimina la
 necesidad de criterio experto: el sistema ordena y contextualiza, pero la interpretación y la
@@ -121,5 +126,9 @@ Esta última decisión, adoptada inicialmente por limitación de recursos, resul
 también desde esta perspectiva: el coste energético del entrenamiento de modelos grandes es
 considerable, y el trabajo demuestra que el problema abordado no lo requiere.
 
-El desarrollo se ha realizado íntegramente sobre una única estación de trabajo, sin recurso a
-infraestructura de centro de datos.
+El consumo del desarrollo se puede acotar. Todo se ha hecho en un portátil con un adaptador de
+240\,W \cite{msi}. Aunque hubiera trabajado siempre a plena potencia durante las 360~horas del
+presupuesto, habría gastado 86\,kWh. Con el factor de emisión de la electricidad en España en 2019,
+0,19\,kg de CO$_2$ equivalente por kWh \cite{reeco2}, son unos \textbf{16\,kg de CO$_2$ equivalente}. En un
+despliegue real, el sistema estaría encendido todo el día, y ese consumo sería mucho mayor que el del
+desarrollo.

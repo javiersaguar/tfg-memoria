@@ -89,7 +89,7 @@ opción de diseño para convertirse en un requisito impuesto por la herramienta:
     \item \textbf{Nivel 2, campañas.} Una agregación agrupa las transiciones separadas por
     un hueco menor que la ventana. Es lo que un motor CEP hace mal y una agregación resuelve
     de forma trivial. En lotes se implementa con funciones de ventana analíticas; en flujo,
-    con una ventana de sesión sobre el tiempo de cada transición.
+    con una ventana de sesión sobre el tiempo de cada transición (Figura~\ref{fig:dos-niveles}).
 \end{enumerate}
 
 \begin{figure}[H]
@@ -229,7 +229,7 @@ real (confianza 0,75). Lo que el patrón \textbf{deja fuera} es tan relevante co
 detecta: el controlador de dominio, con 25 evidencias de descubrimiento producidas por un
 guion de monitorización legítimo, y cinco capturas con entre 26 y 64 evidencias de
 reconocimiento no forman campaña porque no hay escalada. El software legítimo hace el mismo
-reconocimiento que un atacante; es la secuencia lo que los distingue.
+reconocimiento que un atacante; es la secuencia lo que los distingue. La Tabla~\ref{tab:patrones} resume los tres patrones.
 
 \begin{table}[H]
 \centering
@@ -307,7 +307,7 @@ campañas}: 32 de P1, 7 de P2 y 16 de P3.
 Se decidió que una campaña absorbe \textbf{solo su evidencia}, es decir, las alertas que el
 patrón reconoce como etapas. Quedan fuera las alertas cercanas en el tiempo que el oráculo
 añadía como contexto. Las alertas que ninguna campaña recoge siguen visibles para el
-analista y cuentan como \textbf{sueltas}. Se informan dos cifras:
+analista y cuentan como \textbf{sueltas}. Se informan dos cifras (Tabla~\ref{tab:reduccion-pilarA}):
 \begin{align*}
 \textit{reducción sobre la evidencia} &= 1 - \frac{\text{campañas}}{\text{alertas de evidencia}}, \\
 \textit{reducción global} &= 1 - \frac{\text{campañas} + \text{alertas sueltas}}{\text{alertas}}.
@@ -349,7 +349,8 @@ alertas próximas sin afirmar que fueran un ataque, y una campaña sí lo afirma
 Cada campaña se juzgó contra la verdad conocida de su conjunto de datos. Una campaña de un
 patrón \emph{no esperado} es un \textbf{falso positivo candidato}. La primera medición dio
 22 candidatas, y se revisaron una a una a partir de las reglas y los procesos de su
-evidencia (Anexo~\ref{anx:revision-fp}). Se clasificaron en tres grupos:
+evidencia (Anexo~\ref{anx:revision-fp}). Se clasificaron en tres grupos, y la
+Tabla~\ref{tab:fp-pilarA} da el resultado:
 \begin{itemize}
     \item \textbf{6 eran ataque real que la ficha no lista}, como Mimikatz ejecutándose en
     una captura documentada solo como inyección de procesos. Pasan a verdaderos positivos.

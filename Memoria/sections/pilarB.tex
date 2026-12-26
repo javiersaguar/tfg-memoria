@@ -130,7 +130,7 @@ cinco bloques se hace por familias, un grupo junto con las campañas que se le a
 comparten técnicas, y el actor evaluado nunca está en el entrenamiento. Se compara con tres líneas
 base: la popularidad de cada técnica, la coocurrencia entre técnicas y el voto de los actores más
 parecidos. Los modelos son los \textit{embeddings} estructurales FastRP \cite{fastrp} de GDS y un
-sistema que combina todas las puntuaciones con una regresión logística.
+sistema que combina todas las puntuaciones con una regresión logística (Tabla~\ref{tab:ml3}).
 
 \begin{table}[H]
 \centering
@@ -178,6 +178,7 @@ simbólica}: es el razonador quien acota de 222 técnicas a un puñado de pasos 
 parte aprendida contribuye poco con los datos disponibles, y así se informa.
 
 \subsection{Orquestación}
+\label{sec:orquestacion}
 
 El ciclo completo (inventario, capa sintética, hechos, rutas y analítica) se reconstruye para un
 escenario con una sola orden y en segundos. Dagster lo envuelve sin añadir lógica: un sensor lo

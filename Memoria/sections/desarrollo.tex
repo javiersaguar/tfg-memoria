@@ -51,16 +51,16 @@ las capacidades construidas en el anterior.
 
 \subsection{Restricciones}
 
-El proyecto se apoya exclusivamente en herramientas de código abierto y conjuntos de datos
-públicos. Toda la emulación de comportamiento adversario se realiza sobre datos previamente
-capturados en entornos de laboratorio, sin ejecución sobre sistemas en producción. Los
+El proyecto se apoya exclusivamente en herramientas de código abierto o de uso gratuito y en datos
+públicos o generados en un laboratorio propio. Las técnicas de ataque solo se ejecutan en una máquina
+virtual aislada, nunca sobre sistemas en producción. Los
 recursos de cómputo se limitan a una estación de trabajo, lo que descarta por diseño
 cualquier planteamiento que requiera el entrenamiento de modelos de gran tamaño.
 
 \section{Visión general de la arquitectura}
 
 La arquitectura se organiza en \textbf{dos planos de datos} que convergen en una
-\textbf{capa de correlación y decisión}.
+\textbf{capa de correlación y decisión} (Figura~\ref{fig:arquitectura}).
 
 El \textbf{plano de telemetría} recorre el camino que va desde los sensores hasta las
 detecciones: los eventos crudos se publican en un bus de eventos, se normalizan a un esquema
@@ -231,7 +231,8 @@ Bajo ese principio se identifican cuatro puntos de aplicación:
     \item \textbf{Aprendizaje sobre el grafo de ataque}, para sugerir rutas de progresión no
     contempladas explícitamente por las reglas de interacción.
     \item \textbf{Ajuste del modelo de puntuación} a partir de datos, en lugar de pesos
-    fijados manualmente.
+    fijados manualmente. Con diez campañas completas no había datos suficientes para aprenderlos, y se
+    dejaron iguales (Sección~\ref{sec:pilarC}).
 \end{enumerate}
 
 La restricción operativa es que el entrenamiento debe ser viable sobre la estación de
@@ -581,7 +582,7 @@ El análisis de las alertas producidas ilustra con datos propios el problema que
 trabajo. Una única regla genera 292 alertas, el 39\,\% del total. Su inspección revela que
 todas proceden de \textbf{una sola acción del adversario}: el despliegue de un conjunto de
 herramientas administrativas mediante un intérprete de comandos, que generó una alerta por
-cada uno de los ficheros extraídos, en un intervalo de ocho minutos y sobre un único equipo.
+cada uno de los ficheros extraídos. Todas son del mismo equipo, y 286 saltaron en menos de nueve segundos.
 
 La detección es \textbf{correcta}: el comportamiento observado es efectivamente sospechoso. Lo
 inadecuado es la granularidad. Un analista no necesita 292 avisos, sino uno que informe de que
@@ -598,16 +599,16 @@ de una agrupación elemental por regla, equipo y ventana temporal de diez minuto
 reduce las 741 alertas a \textbf{87 grupos}, un \textbf{88,3\,\%} de reducción, con un grupo
 máximo de 292 elementos.
 
-Esta cifra constituye el \textbf{suelo} contra el que debe medirse el Pilar~A: una heurística
-trivial ya alcanza ese nivel, por lo que la correlación basada en patrones debe superarlo
-agrupando además alertas de reglas distintas que constituyen una misma cadena de ataque.
+Una heurística trivial ya comprime mucho, pero no dice qué grupos son un ataque. Por eso el Pilar~A no
+persigue un porcentaje mayor, sino unir alertas de reglas distintas que forman una misma cadena
+(Sección~\ref{sec:pilarA-evaluacion}).
 
 \subsubsection{Cobertura ATT\&CK}
 
 Se generó la matriz de cobertura en el formato del ATT\&CK Navigator \cite{navigator}, con dos
 capas: la cobertura \textit{potencial} —técnicas para las que existe al menos una regla
 cargada— y la \textit{observada} —técnicas efectivamente detectadas sobre los conjuntos de
-datos procesados.
+datos procesados (Tabla~\ref{tab:cobertura-attack}).
 
 \begin{table}[H]
 \centering
@@ -748,7 +749,7 @@ La tercera es la decisiva: \textbf{las etiquetas dependen de Sigma}, porque una 
 tiene alertas. El AUC mide el acuerdo con las reglas, no lo que se detecta sin ellas. Con etiquetas independientes,
 el detector no aportó nada al mismo coste (Sección~\ref{sec:res-anomalias}).
 
-Ambas limitaciones convergen en la misma necesidad: disponer de telemetría con actividad
+Las dos primeras convergen en la misma necesidad: disponer de telemetría con actividad
 benigna prolongada y de volumen comparable al de la actividad maliciosa. Esta constatación
 motiva la construcción del entorno de emulación descrito a continuación.
 

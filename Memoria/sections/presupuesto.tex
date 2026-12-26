@@ -1,35 +1,115 @@
 \chapter{Presupuesto económico}
 \label{cap:presupuesto}
 
-Este anexo estima el coste de realizar el trabajo. Se estructura en costes de personal,
-de material y de licencias. Las cifras de personal y de amortización se cerrarán al final del
-desarrollo, cuando el cómputo de horas dedicadas sea completo.
+Este anexo estima cuánto costaría encargar el trabajo a un profesional. Suma la ejecución material
+(personal, equipo y licencias), los gastos generales, el beneficio industrial y el impuesto sobre el
+valor añadido. Cada importe se apoya en una fuente publicada.
 
 \section{Costes de personal}
 
-El coste de personal se calculará como el producto de las horas dedicadas a cada fase por un
-coste horario de referencia para un ingeniero recién titulado. Las horas se obtienen del
-registro de trabajo del proyecto, que anota cada sesión con su objetivo y su resultado.
+\medskip\noindent\textbf{Horas.} El trabajo tiene asignados 12~créditos ECTS \cite{planestudios}. El
+Real Decreto 1125/2003 fija entre 25 y 30~horas por crédito \cite{rd1125}, lo que da entre 300 y 360.
+Se toma el máximo. No es un registro de las horas reales, sino la dedicación que prevé el plan de
+estudios. El reparto de la Tabla~\ref{tab:horas} es una estimación hecha a partir del diario del
+proyecto. La dedicación de la tutora no se incluye, porque forma parte de su labor docente.
 
-% TODO: tabla de horas por fase y coste horario de referencia.
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|}
+\hline
+\textbf{Tarea} & \textbf{Horas} & \textbf{Coste (€)} \\
+\hline
+Estudio previo, estado del arte y diseño & 40 & 708,00 \\
+Ingesta, normalización, almacén y reglas & 50 & 885,00 \\
+Laboratorio propio y detector de anomalías & 20 & 354,00 \\
+Pilar A: patrones y validación externa & 55 & 973,50 \\
+Inteligencia de amenazas y extracción de técnicas & 30 & 531,00 \\
+Pilar B: grafo y razonador & 35 & 619,50 \\
+Pilar C: priorización y API & 25 & 442,50 \\
+Portal & 30 & 531,00 \\
+Evaluación del sistema & 30 & 531,00 \\
+Memoria y presentación & 45 & 796,50 \\
+\hline
+\textbf{Total} & \textbf{360} & \textbf{6.372,00} \\
+\hline
+\end{tabular}
+\caption{Horas y coste de personal por tarea, a 17,70\,€ por hora.}
+\label{tab:horas}
+\end{table}
+
+\medskip\noindent\textbf{Coste por hora.} Se usa el convenio estatal de empresas de consultoría y
+tecnologías de la información. El perfil es el del Área~3 (desarrollo de software), Grupo~C, Nivel~3:
+una persona con los conocimientos necesarios y poca experiencia, que trabaja con cierta iniciativa y
+bajo supervisión \cite{convenioxix}. A su salario mínimo se suma la cotización de la empresa, y el
+total se divide entre las horas anuales del convenio (Tabla~\ref{tab:coste-hora}).
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|l|}
+\hline
+\textbf{Concepto} & \textbf{Valor} & \textbf{Fuente} \\
+\hline
+Salario bruto anual, 2026 & 24.105,37\,€ & Tablas del convenio \cite{tablasxix} \\
+Cotización de la empresa por contingencias & 30,65\,\% & Orden PJC/297/2026 \cite{cotizacion2026} \\
+Accidentes de trabajo, actividad informática & 1,50\,\% & Ley de Seguridad Social \cite{lgss} \\
+Coste anual para la empresa & 31.855,25\,€ & Cálculo \\
+Jornada máxima anual & 1.800\,h & Convenio, artículo 20 \cite{convenioxix} \\
+\hline
+\textbf{Coste por hora} & \textbf{17,70\,€} & Cálculo \\
+\hline
+\end{tabular}
+\caption{Cálculo del coste por hora. El 30,65\,\% suma contingencias comunes (23,60), desempleo (5,50),
+Fondo de Garantía Salarial (0,20), formación (0,60) y mecanismo de equidad intergeneracional (0,75).}
+\label{tab:coste-hora}
+\end{table}
 
 \section{Costes de material}
 
-Todo el desarrollo se ha realizado sobre una única estación de trabajo propia, con procesador
-de 16 núcleos, 64~GB de memoria y GPU dedicada, sin infraestructura de nube ni de centro de
-datos. Su coste se imputará como amortización lineal durante los meses de uso, sobre una vida
-útil de referencia.
+Todo el desarrollo se ha hecho en un único portátil, sin nube ni centro de datos: un MSI Crosshair
+A16~HX con procesador de 16~núcleos, 64\,GB de memoria y una GPU RTX~5070 de 8\,GB. Se toma el precio
+que publica el fabricante, 2.899\,€ con IVA \cite{msi}, es decir, 2.395,87\,€ sin él. El impuesto se
+aplica una sola vez, al final.
 
-% TODO: precio de adquisición, vida útil y meses de uso.
+El coste se imputa como amortización lineal. La tabla de la Ley del Impuesto sobre Sociedades permite
+hasta un 25\,\% anual para los equipos informáticos \cite{lis}. Por los ocho meses de trabajo, de julio
+de 2026 a febrero de 2027, resultan \textbf{399,31\,€}.
 
 \section{Costes de licencias}
 
 El coste de licencias es \textbf{nulo}. Todos los componentes empleados son de código abierto
 o de uso gratuito (Anexo~\ref{anx:licencias}), y los conjuntos de datos y las bases de
-conocimiento son públicos. Las plataformas comerciales que ofrecen capacidades equivalentes,
-como los SIEM con correlación y priorización de incidentes, se licencian habitualmente por
-volumen de datos ingeridos o por equipo supervisado, lo que constituye precisamente la barrera
-de entrada que el trabajo pretende reducir.
+conocimiento son públicos.
 
-% \section{Resumen del presupuesto}
-% TODO: tabla resumen (personal + material + licencias, costes generales, beneficio e IVA).
+\section{Resumen del presupuesto}
+
+Para los gastos generales y el beneficio industrial se toman como referencia los porcentajes de la
+contratación pública de obras: entre el 13 y el 17\,\% y el 6\,\% de la ejecución material
+\cite{rglcap}. Se aplica el 13\,\%, que cubre también la electricidad y la conexión a internet. La
+Tabla~\ref{tab:presupuesto} recoge el total.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|}
+\hline
+\textbf{Concepto} & \textbf{Importe (€)} \\
+\hline
+Personal & 6.372,00 \\
+Amortización del equipo & 399,31 \\
+Licencias & 0,00 \\
+\hline
+\textbf{Ejecución material} & \textbf{6.771,31} \\
+Gastos generales (13\,\%) & 880,27 \\
+Beneficio industrial (6\,\%) & 406,28 \\
+\hline
+\textbf{Presupuesto sin impuestos} & \textbf{8.057,86} \\
+IVA (21\,\%) & 1.692,15 \\
+\hline
+\textbf{Total} & \textbf{9.750,01} \\
+\hline
+\end{tabular}
+\caption{Resumen del presupuesto.}
+\label{tab:presupuesto}
+\end{table}
+
+El personal es el 94\,\% de la ejecución material. Si se repitiera el trabajo, el coste dependería
+casi por completo de las horas: diez horas más añaden 255\,€ al total con impuestos.

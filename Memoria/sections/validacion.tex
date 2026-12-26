@@ -3,7 +3,7 @@
 
 Las cifras de la Sección~\ref{sec:pilarA-evaluacion} tienen dos límites: los patrones se diseñaron
 mirando el mismo corpus con que se evalúan, y ese corpus no contiene actividad legítima de fondo.
-Esta sección los aborda con conjuntos que no intervinieron en el diseño. Cada uno se carga con sus
+Esta sección los aborda con conjuntos que no intervinieron en el diseño (Tabla~\ref{tab:validacion-externa}). Cada uno se carga con sus
 propios \textit{topics} y grupos de consumo, y se comprueba que los resultados de los 110 conjuntos
 del Pilar~A no cambian (Anexo~\ref{anx:validacion}). \textbf{Las cifras oficiales de la fase no se
 tocan}.
@@ -18,7 +18,7 @@ La segunda versión (v2) corrige tres causas de error encontradas en la revisió
     \item P2 solo acepta el controlador de dominio como destino si hay ejecución remota desde una
     herramienta de movimiento lateral;
     \item el evaluador Sigma interpreta las palabras clave como subcadenas, como prevé Sigma, lo
-    que recupera 1.692 alertas de dos reglas.
+    que recupera 1.692 alertas de dos reglas. En el primer día de APT29 es una sola: pasan de 741 a 742.
 \end{itemize}
 Sobre las capturas atómicas, la precisión de P1 pasa de 0,43 a 0,56 y su exhaustividad de 0,47 a
 0,74, en evaluación automática. Recupera Mimikatz ejecutado en memoria y quita tres campañas
@@ -44,7 +44,7 @@ Laboratorio propio & Verdad por ventanas temporales & 14.945 & 886 & 1 & P1 corr
 \hline
 \end{tabular}
 \caption{Conjuntos de la validación externa. En el segundo día de APT29 se indican las campañas de
-v1 y de v2; en los demás, las dos versiones coinciden.}
+v1 y de v2, y las alertas son las de v1; con v2 son 360. En los demás, las dos versiones coinciden.}
 \label{tab:validacion-externa}
 \end{table}
 
