@@ -59,10 +59,10 @@
 
 ## 4. Estado actual
 > **A 27-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 medida entera, con dos reservas (APT3 y Splunk). La v3 se midió y no se adopta: **la v2 sigue siendo la validada**. Todo se comprueba con `./scripts/evaluar.sh`. Falta la revisión humana de 117 casos.
-> La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 55 páginas de cuerpo de 60, con Resultados y Conclusiones escritos. **Sin huecos de redacción**: presupuesto y ética cerrados el 26-12. Presentación hecha, en versiones de 20 y 15 minutos (`presentacion/`).
+> La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 55 páginas de cuerpo de 60, con Resultados y Conclusiones escritos. **Sin huecos de redacción**: presupuesto y ética cerrados el 26-12. **Hay versión en inglés** (`Memoria/en/`), que se actualiza en el mismo commit. Presentación hecha, en versiones de 20 y 15 minutos (`presentacion/`).
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
-> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. **Plan por bloques en `docs/plan-extras.md`** (código); cada paso se aprueba aparte. **E1.0** (`docs/v4-traduccion.md`), **el primer bloque de E1.4** (`docs/v4-reglas-propias.md`) **E1.1** (`docs/v4-aperturas.md`) y **E1.2** (`docs/v4-reglas-publicas.md`) hechos, en ramas sin fusionar: la v4 detecta 26 de 51 acciones de APT29 con alerta y 31 contando señales, sin las 13 campañas falsas de Azure, y aún lee ficheros. **Los datos en bruto están en el disco externo** (`docs/datos-en-disco.md`).
+> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. **Plan por bloques en `docs/plan-extras.md`** (código); cada paso se aprueba aparte. **E1.0** (`docs/v4-traduccion.md`), **el primer bloque de E1.4** (`docs/v4-reglas-propias.md`), **E1.1** (`docs/v4-aperturas.md`), **E1.2** (`docs/v4-reglas-publicas.md`) y **E1.3** (`docs/v4-registros.md`) hechos, en ramas sin fusionar: la v4 detecta 25 de 51 acciones de APT29 con alerta y 32 contando señales, con 0,06 alertas por equipo y hora en COMISET y ninguna en DEDALE. Las reglas antiguas ya se miden como las nuevas. Aún lee ficheros. **Los datos en bruto están en el disco externo** (`docs/datos-en-disco.md`).
 > Lo que sigue es el estado de julio a octubre y se conserva como historia.
 
 - **Fase:** **F2 CERRADA** (30-07-2026, con pendientes reubicados y anotados en el roadmap). **F3 (Pilar A, CEP) arrancando por F3.1.**
@@ -2430,9 +2430,24 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Archivos tocados (código).** `detection/v4/`, `eval/v4/medir.py`, `eval/resultados/v4/`, `docs/v4-reglas-publicas.md`, `docs/plan-extras.md`, `docs/datos-en-disco.md`, `README.md`.
 
 ### 2026-12-27 — La memoria, también en inglés
-- **Qué hay.** `Memoria/en/` es la memoria completa en inglés británico: 112 páginas, con los mismos capítulos, anexos, tablas y figuras. Se compila con `make ingles`.
+- **Qué hay.** `Memoria/en/` es la memoria completa en inglés británico: 111 páginas, con los mismos capítulos, anexos, tablas y figuras. Se compila con `make ingles`.
 - **Qué comparte con la española.** El formato (`preambulo.tex`, sacado de `main.tex`), las imágenes, la bibliografía y los dos resúmenes. El PDF español sale con el mismo texto y la misma bibliografía que antes.
 - **Cómo van a la par.** `Memoria/en/comprobar.py` guarda qué versión española tradujo cada fichero y compara etiquetas, citas, referencias, tablas y **todas las cifras**. El hook `pre-commit` no deja guardar un cambio en español sin su traducción. Se salta con `SIN_INGLES=1`.
 - **Qué no comprueba.** Si la traducción es buena. Eso hay que leerlo.
 - **En español a propósito.** Las dos capturas del portal, los textos que escribe la herramienta y los títulos de las leyes. Los nombres de la escuela y del departamento son los oficiales. El del grado, «Bachelor of Science in Data Engineering and Systems», es el que usa la web de la ETSIT; no consta como traducción oficial.
 - **Archivos tocados.** `Memoria/en/`, `Memoria/{main,preambulo}.tex`, `Memoria/{ref,textos}.bib`, `Memoria/Makefile`, `.githooks/pre-commit`, `.gitignore`, `README.md`, §3.
+
+### 2026-12-27 — Registros que faltaban y la misma vara para todas las reglas (E1.3)
+
+- **Hecho.** La v4 lee los registros de Windows que ningún mapeador recogía: DNS, tuberías, suscripciones de WMI, controladores, flujos, borrados, servicios y los avisos del propio Sysmon. Entran las 59 reglas que esperaban: **2.860** en total.
+- **Decisión de Javier: las reglas antiguas se miden como las nuevas.** Una regla de nivel bajo o ruidosa deja señal aunque ya avisara en la v2. APT29 queda en **25 de 51 con alerta** (eran 26) y **32 con señales** (eran 31). Baja a propósito: dos acciones pasan a señal y entra 15.A.2.
+- **Ruido.** De 0,58 a **0,06** alertas por equipo y hora en COMISET. Se descartan tres programas legítimos concretos (Deep Freeze, la directiva de grupo y Sysmon) con filtros en el formato de Sigma.
+- **DEDALE, descargado al disco externo.** Son 27 GB de registros de 30 equipos Windows, con la huella correcta. En 20 horas de sus semanas normales, 18 millones de registros, no queda **ninguna alerta**. Las semanas 3 y 4 no se han abierto: son la prueba de E1.9.
+- **Corrección.** DEDALE no trae PowerShell ni accesos a objetos de Security. El plan decía que serviría para medir ese ruido, y no es así.
+- **Campañas.** Siguen las 53 correctas y ninguna nueva en actividad normal. Quedan 18 nuevas en capturas de ataque, las mismas que en E1.2, por revisar a mano. P3 no es del todo repetible: una campaña perdió su primer paso al repetir la medida.
+- **Orden.** Condiciones confirmadas en la rama antes de medir. La primera medida incumplía dos. Una regla abría una campaña falsa en la línea base: se añadió un criterio igual para todas (la que abra una campaña en actividad normal, deja señal) y se repitió todo. Otra daba 4.023 alertas en DEDALE y pasó a señal por el límite de ruido.
+- **Motor.** Recuerda los registros ya evaluados que son iguales en todos los campos que miran las reglas. Las alertas son idénticas. Un proceso evalúa unos 5.000 registros por segundo.
+- **Límite.** 491 reglas que avisan miran registros que ni COMISET ni DEDALE traen, sobre todo de PowerShell y Security.
+- **Pruebas.** Pasan las 536 del proyecto, y los 43 ficheros sellados de la v2 no han cambiado.
+- **Siguiente paso.** E1.6, llevar la v4 al sistema completo, o el segundo bloque de reglas propias (E1.4). Pendiente de que Javier elija.
+- **Archivos tocados (código).** `detection/v4/`, `detection/rules/filtros/`, `eval/v4/`, `eval/resultados/v4/`, `docs/v4-registros.md`, `docs/plan-extras.md`, `docs/datos-en-disco.md`, `docs/datasets-externos.md`.
