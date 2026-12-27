@@ -61,7 +61,7 @@
 > La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 55 páginas de cuerpo de 60, con Resultados y Conclusiones escritos. **Sin huecos de redacción**: presupuesto y ética cerrados el 26-12. Presentación hecha, en versiones de 20 y 15 minutos (`presentacion/`).
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
-> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. **Plan por bloques en `docs/plan-extras.md`** (código); cada paso se aprueba aparte. **E1.0** (`docs/v4-traduccion.md`), **el primer bloque de E1.4** (`docs/v4-reglas-propias.md`) y **E1.1** (`docs/v4-aperturas.md`) hechos, en ramas sin fusionar: la v4 detecta 23 de 51 acciones de APT29, sin las 13 campañas falsas de Azure, y aún lee ficheros. **Los datos en bruto están en el disco externo** (`docs/datos-en-disco.md`).
+> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. **Plan por bloques en `docs/plan-extras.md`** (código); cada paso se aprueba aparte. **E1.0** (`docs/v4-traduccion.md`), **el primer bloque de E1.4** (`docs/v4-reglas-propias.md`) **E1.1** (`docs/v4-aperturas.md`) y **E1.2** (`docs/v4-reglas-publicas.md`) hechos, en ramas sin fusionar: la v4 detecta 26 de 51 acciones de APT29 con alerta y 31 contando señales, sin las 13 campañas falsas de Azure, y aún lee ficheros. **Los datos en bruto están en el disco externo** (`docs/datos-en-disco.md`).
 > Lo que sigue es el estado de julio a octubre y se conserva como historia.
 
 - **Fase:** **F2 CERRADA** (30-07-2026, con pendientes reubicados y anotados en el roadmap). **F3 (Pilar A, CEP) arrancando por F3.1.**
@@ -2414,3 +2414,16 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Pruebas.** 23 nuevas. Pasan las 486 del proyecto.
 - **Siguiente paso.** E1.2: cargar las reglas públicas que ya existen (PowerShell, caza y otras) y decidir cuáles son alerta y cuáles señal. Pendiente de aprobación.
 - **Archivos tocados (código).** `detection/v4/`, `eval/v4/medir.py`, `eval/resultados/v4/`, `docs/v4-aperturas.md`, `docs/v4-traduccion.md`, `docs/plan-extras.md`.
+
+### 2026-12-27 — Reglas públicas que faltaban, y alertas separadas de señales (E1.2)
+
+- **Hecho.** La v4 carga 2.801 reglas de Sigma, en la versión de diciembre: las de PowerShell, las de caza y las de amenazas emergentes que la v2 no leía. **26 de 51 acciones de APT29 con alerta**, frente a 23, y **31 contando señales**. Ninguna se pierde.
+- **Lo que no ha empeorado.** Ruido de 0,58 alertas por equipo y hora (límite, 1), las 53 campañas correctas y ninguna nueva en actividad normal. Hay 6 campañas más por revisar, todas en capturas de ataque.
+- **Decisión.** Una regla nueva es alerta o señal según su nivel y su ruido medido, no según su carpeta. Una señal se guarda aparte: no sale en la bandeja ni abre campañas. Son 91 reglas.
+- **Orden.** Condiciones confirmadas en la rama antes de medir. Después de la primera medida se pasó a señal una regla de caza que saltaba con el agente de Azure y reabría cinco campañas falsas. Ese cambio solo podía bajar las cifras, está anotado, y se repitió la medida entera.
+- **Límite.** 76 reglas nuevas que avisan miran registros que ninguna captura normal trae, y su ruido está sin medir. Una de ellas da 7.A.2. Sin esa acción serían 25.
+- **Límite.** Las reglas que ya avisaban en la v2 conservan su trato. Con la misma vara para todas serían 24 de 51. Queda como decisión aparte.
+- **Corrección.** La cobertura de ATT&CK de la v2 es de 2.093 reglas y 292 técnicas, no 2.301 y 300: contaba reglas que no carga.
+- **Pruebas.** Pasan las 504 del proyecto, y los 43 ficheros sellados de la v2 no han cambiado.
+- **Siguiente paso.** E1.3: los mapeadores que faltan (servicios, WMI, DNS, tuberías, controladores). Pendiente de aprobación. DEDALE (63 GB) es lo que haría falta para medir el ruido de PowerShell y Security.
+- **Archivos tocados (código).** `detection/v4/`, `eval/v4/medir.py`, `eval/resultados/v4/`, `docs/v4-reglas-publicas.md`, `docs/plan-extras.md`, `docs/datos-en-disco.md`, `README.md`.
