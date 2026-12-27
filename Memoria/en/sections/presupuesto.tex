@@ -1,0 +1,107 @@
+\chapter{Economic budget}
+\label{cap:presupuesto}
+
+This appendix estimates how much it would cost to commission the work from a professional. It adds up the direct costs (staff, equipment and
+licences), the overheads, the industrial profit and the value added tax. Each amount relies on a published source.
+
+\section{Staff costs}
+
+\medskip\noindent\textbf{Hours.} The work is assigned 12~ECTS credits \cite{planestudios}. Spanish Royal Decree 1125/2003 sets between 25 and
+30~hours per credit \cite{rd1125}, which gives between 300 and 360. The maximum is taken. It is not a record of the actual hours, but the
+workload foreseen in the degree programme. The breakdown in Table~\ref{tab:horas} is an estimate made from the project's logbook. The supervisor's
+time is not included, because it is part of their teaching work.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|}
+\hline
+\textbf{Task} & \textbf{Hours} & \textbf{Cost (€)} \\
+\hline
+Preliminary study, state of the art and design & 40 & 708.00 \\
+Ingestion, normalisation, store and rules & 50 & 885.00 \\
+Our own laboratory and anomaly detector & 20 & 354.00 \\
+Pillar A: patterns and external validation & 55 & 973.50 \\
+Threat intelligence and technique extraction & 30 & 531.00 \\
+Pillar B: graph and reasoner & 35 & 619.50 \\
+Pillar C: prioritisation and API & 25 & 442.50 \\
+Portal & 30 & 531.00 \\
+System evaluation & 30 & 531.00 \\
+Report and presentation & 45 & 796.50 \\
+\hline
+\textbf{Total} & \textbf{360} & \textbf{6,372.00} \\
+\hline
+\end{tabular}
+\caption{Hours and staff cost by task, at €17.70 per hour.}
+\label{tab:horas}
+\end{table}
+
+\medskip\noindent\textbf{Cost per hour.} The Spanish national collective agreement for consultancy and information technology companies is used. The
+profile is that of Area~3 (software development), Group~C, Level~3: a person with the necessary knowledge and little experience, who works with some
+initiative and under supervision \cite{convenioxix}. The employer's social security contribution is added to its minimum salary, and the total is divided by
+the annual hours of the agreement (Table~\ref{tab:coste-hora}).
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|l|}
+\hline
+\textbf{Item} & \textbf{Value} & \textbf{Source} \\
+\hline
+Gross annual salary, 2026 & €24,105.37 & Tables of the agreement \cite{tablasxix} \\
+Employer's contribution, general contingencies & 30.65\,\% & Order PJC/297/2026 \cite{cotizacion2026} \\
+Accidents at work, computing activity & 1.50\,\% & Social Security Act \cite{lgss} \\
+Annual cost to the company & €31,855.25 & Calculation \\
+Maximum annual working time & 1,800\,h & Agreement, article 20 \cite{convenioxix} \\
+\hline
+\textbf{Cost per hour} & \textbf{€17.70} & Calculation \\
+\hline
+\end{tabular}
+\caption{Calculation of the cost per hour. The 30.65\,\% adds up common contingencies (23.60), unemployment (5.50), the Wage Guarantee Fund (0.20),
+training (0.60) and the intergenerational equity mechanism (0.75).}
+\label{tab:coste-hora}
+\end{table}
+
+\section{Material costs}
+
+All the development was done on a single laptop, with neither cloud nor data centre: an MSI Crosshair A16~HX with a 16-core processor, 64\,GB of memory and
+an RTX~5070 GPU with 8\,GB. The price published by the manufacturer is taken, €2,899 including VAT \cite{msi}, that is, €2,395.87 without it. The tax is applied
+only once, at the end.
+
+The cost is charged as straight-line depreciation. The table in the Spanish Corporate Income Tax Act allows up to 25\,\% per year for computer equipment
+\cite{lis}. For the eight months of work, from July 2026 to February 2027, this gives \textbf{€399.31}.
+
+\section{Licence costs}
+
+The cost of licences is \textbf{zero}. All the components used are open source or free to use (Appendix~\ref{anx:licencias}), and the datasets and knowledge bases
+are public.
+
+\section{Budget summary}
+
+For overheads and industrial profit, the percentages of public works procurement in Spain are taken as a reference: between 13 and 17\,\%, and 6\,\%, of the direct
+costs \cite{rglcap}. 13\,\% is applied, which also covers electricity and the internet connection. Table~\ref{tab:presupuesto} shows the total.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|}
+\hline
+\textbf{Item} & \textbf{Amount (€)} \\
+\hline
+Staff & 6,372.00 \\
+Depreciation of the equipment & 399.31 \\
+Licences & 0.00 \\
+\hline
+\textbf{Direct costs} & \textbf{6,771.31} \\
+Overheads (13\,\%) & 880.27 \\
+Industrial profit (6\,\%) & 406.28 \\
+\hline
+\textbf{Budget before tax} & \textbf{8,057.86} \\
+VAT (21\,\%) & 1,692.15 \\
+\hline
+\textbf{Total} & \textbf{9,750.01} \\
+\hline
+\end{tabular}
+\caption{Budget summary.}
+\label{tab:presupuesto}
+\end{table}
+
+Staff accounts for 94\,\% of the direct costs. If the work were repeated, the cost would depend almost entirely on the hours: ten more hours add €255 to the total
+including tax.

@@ -1,0 +1,84 @@
+\chapter{Conclusions and future work}
+\label{cap:conclusiones}
+
+\section{Conclusions}
+
+A platform has been built that goes from a host's log record to a prioritised list of incidents, with the
+explanation of each step in plain sight. \textbf{It meets its general objective with two caveats}: alerts come out in
+seconds, but campaigns and priority are computed in batch, and it only recognises the behaviours for which it has rules
+and patterns. By specific objective:
+
+\begin{enumerate}
+    \item \textbf{Ingest and normalise: met.} Windows telemetry is converted to OCSF, whatever cannot be converted is kept
+    in a queue with its reason, and in the replays at real speed no record was lost without explanation. The network part
+    is limited to one Zeek source, without rules of its own.
+    \item \textbf{Detect multi-stage sequences: met with partial coverage.} 77\,\% of the campaigns carry the correct
+    pattern and none fires on the normal activity of a real network. But 38 of the 70 expected cases are detected, and no
+    action from APT3, the independent capture, reaches a campaign.
+    \item \textbf{Build the attack graph: met.} It brings together assets, vulnerabilities and intelligence from several
+    sources, and every piece of data keeps its provenance. The inventory of the scenarios is partly synthetic, and is
+    marked as such.
+    \item \textbf{Reason over the paths: met.} Datalog derives each path with its proof tree. With the attack that was not
+    used in the design it explained three of the six campaigns, and all six after extending the rules.
+    \item \textbf{Prioritise in an explainable way: met in the explanation, not demonstrated in the ranking.} Each score is
+    broken down into factors that can be checked. The advantage over severity is not conclusive with 69 campaigns, and the
+    best ranking of alerts depends on the environment.
+    \item \textbf{Validate and make reproducible: met.} The figures are regenerated from the data with documented commands,
+    and there are two tests whose reference was fixed before running the detector. Review by a second person is still
+    pending.
+\end{enumerate}
+
+\medskip\noindent\textbf{What has been learned.} Three results changed the initial idea of the work:
+\begin{itemize}
+    \item \textbf{The weakest layer is the first one.} More effort went into correlating and reasoning than into the rules,
+    and it is in the rules where most of the attacker's actions are lost.
+    \item \textbf{A good number may be measuring something else.} The anomaly detector's AUC of 0.995 measured its
+    resemblance to Sigma. With independent labels and the same cost, it adds nothing.
+    \item \textbf{Simple is hard to beat.} Nearest neighbours outperform the models learned over the graph, and rules alone
+    match rules plus anomalies. Always comparing against a baseline avoided adding parts that only complicate things.
+\end{itemize}
+
+\section{Limitations}
+
+\begin{itemize}
+    \item \textbf{Data.} Almost all of them are from Windows and from a laboratory. The only real network, COMISET, was used
+    to measure noise. Attacks mixed with an organisation's activity, and attacks lasting weeks, remain to be tested.
+    \item \textbf{Labels.} They were assigned and reviewed by a single person. There are few distinct attacks, which is why
+    the intervals are wide.
+    \item \textbf{Coverage.} The three patterns look at credentials, lateral movement and privilege escalation. Discovery,
+    collection and exfiltration may leave isolated alerts, but not a campaign.
+    \item \textbf{Time.} Latency has been measured up to the alert on a single machine, not up to the campaign nor under a
+    heavier load than that of the captures.
+    \item \textbf{Use.} The portal has not been tested with analysts, so it is not known how much time it saves. It is
+    read-only, and the responses in the demonstration are simulated.
+\end{itemize}
+
+\section{Future work}
+
+The first lines tackle the limits that the results have revealed:
+\begin{itemize}
+    \item \textbf{More and better rules.} This is where most can be gained: 36 APT29 actions arrive normalised and no rule
+    fires on them. The first change would be the per-record filter from version~3, already measured, and the second, loading
+    the 208 PowerShell rules that are currently left out.
+    \item \textbf{A discovery pattern that distinguishes intent}, for example by the parent process or by what is usual on
+    each host. The one in version~3 mistakes an inventory for an attack.
+    \item \textbf{Streaming campaigns}, with a sink that supports updates, to measure end-to-end latency.
+    \item \textbf{Linux and network.} A new source only requires a mapper to OCSF and its rules. Datasets of both types have
+    already been located, including denial-of-service attacks, and testing them would show whether the architecture
+    generalises.
+    \item \textbf{Validation with people and in production}: analysts using the portal and real telemetry from an
+    organisation.
+\end{itemize}
+
+Others extend what the system does:
+\begin{itemize}
+    \item \textbf{Language models as support}: a low-latency alert classifier, an agent that investigates an incident, a
+    copilot in the portal and the drafting of the notice to those responsible. The data in this work are public and allow an
+    external service to be used. In an organisation, local models would be needed so that telemetry does not leave it.
+    \item \textbf{Memory of the graph over time}, with an agent-oriented database, to remember how the network changed and
+    what was decided in previous incidents.
+    \item \textbf{A reasoner with a wider scope}, covering discovery and collection, and obtaining facts from reports in
+    natural language. The models over the graph would only make sense with more scenarios and with sequences of techniques.
+    \item \textbf{Decoys and supply chain.} A decoy credential would reinforce the credential theft pattern, and attack paths
+    could be extended to software dependencies.
+\end{itemize}

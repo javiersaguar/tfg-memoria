@@ -54,6 +54,7 @@
 - **Editor:** VS Code + WSL/Remote-SSH; en remoto, sobre Tailscale.
 - **Rutas:** el repo vive en `~/proyectos/tfg-ciberconciencia` (disco Linux, no `/mnt/c`).
 - **Ejecución por agentes (23-09-2026):** en `frontend/` un agente puede instalar, compilar, pasar el linter y los tests de forma autónoma (`npm`), porque es un extra y no toca servicios. El pipeline, los servicios, los topics y las tablas siguen siendo paso a paso, con los comandos ejecutados por Javier. `git commit`/`push` siempre los ejecuta Javier (ver Autoría).
+- **Memoria en dos idiomas (27-12-2026):** la española manda y `Memoria/en/` es su traducción, fichero a fichero. Todo cambio en la española va con su traducción en el mismo commit. Lo comprueba `.githooks/pre-commit` con `Memoria/en/comprobar.py`, que también compara citas, referencias y cifras. Inglés británico.
 - **Autoría (REGLA ESTRICTA):** todos los commits son exclusivamente de Javier Saguar <javisaguarantona@gmail.com>. **Ningún agente de IA debe figurar como autor ni co-autor**: prohibido añadir `Co-Authored-By`, "Generated with", "Assisted by" o cualquier atribución similar en mensajes de commit, PRs o código. Ninguna IA debe ejecutar `git commit`/`git push` de forma autónoma; los comandos se proponen y los ejecuta Javier. Guardián técnico: hook `.githooks/commit-msg` (activar tras clonar con `git config core.hooksPath .githooks`).
 
 ## 4. Estado actual
@@ -2427,3 +2428,11 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Pruebas.** Pasan las 504 del proyecto, y los 43 ficheros sellados de la v2 no han cambiado.
 - **Siguiente paso.** E1.3: los mapeadores que faltan (servicios, WMI, DNS, tuberías, controladores). Pendiente de aprobación. DEDALE (63 GB) es lo que haría falta para medir el ruido de PowerShell y Security.
 - **Archivos tocados (código).** `detection/v4/`, `eval/v4/medir.py`, `eval/resultados/v4/`, `docs/v4-reglas-publicas.md`, `docs/plan-extras.md`, `docs/datos-en-disco.md`, `README.md`.
+
+### 2026-12-27 — La memoria, también en inglés
+- **Qué hay.** `Memoria/en/` es la memoria completa en inglés británico: 112 páginas, con los mismos capítulos, anexos, tablas y figuras. Se compila con `make ingles`.
+- **Qué comparte con la española.** El formato (`preambulo.tex`, sacado de `main.tex`), las imágenes, la bibliografía y los dos resúmenes. El PDF español sale con el mismo texto y la misma bibliografía que antes.
+- **Cómo van a la par.** `Memoria/en/comprobar.py` guarda qué versión española tradujo cada fichero y compara etiquetas, citas, referencias, tablas y **todas las cifras**. El hook `pre-commit` no deja guardar un cambio en español sin su traducción. Se salta con `SIN_INGLES=1`.
+- **Qué no comprueba.** Si la traducción es buena. Eso hay que leerlo.
+- **En español a propósito.** Las dos capturas del portal, los textos que escribe la herramienta y los títulos de las leyes. Los nombres de la escuela y del departamento son los oficiales. El del grado, «Bachelor of Science in Data Engineering and Systems», es el que usa la web de la ETSIT; no consta como traducción oficial.
+- **Archivos tocados.** `Memoria/en/`, `Memoria/{main,preambulo}.tex`, `Memoria/{ref,textos}.bib`, `Memoria/Makefile`, `.githooks/pre-commit`, `.gitignore`, `README.md`, §3.

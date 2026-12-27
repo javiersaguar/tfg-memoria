@@ -1,0 +1,106 @@
+\documentclass[11pt,a4paper]{report}
+
+% English version of ../main.tex. It shares its packages and format, the images, the bibliography and both abstracts.
+% See ../../README.md for how the two versions are kept in step.
+\PassOptionsToPackage{british}{babel}
+\input{../preambulo.tex}
+
+\begin{document}
+
+\selectlanguage{british}
+
+\input{intro/cover_orange.tex}
+
+\pagenumbering{gobble} % No page numbers
+
+\clearpage
+
+\input{intro/author.tex}
+
+\clearpage
+
+\input{intro/cover.tex}
+
+\clearpage
+
+
+% Page header and footer
+\pagestyle{fancy}
+
+\fancyhf{}
+\lhead{
+\begin{picture}(0,0)
+    \includegraphics[scale=0.04]{img/logoescuela.jpg}
+\end{picture}{}
+}
+\rhead{\thepage}
+% End
+
+\justifying
+
+
+\input{../sections/summary.tex}
+\clearpage
+
+\begin{otherlanguage}{spanish}
+\input{../sections/resumen.tex}
+\end{otherlanguage}
+\clearpage
+
+\clearpage
+\input{sections/index.tex}
+
+\clearpage
+\input{sections/glosario.tex}
+\clearpage
+
+\pagenumbering{arabic}
+
+%%%%% BODY OF THE DOCUMENT %%%%%%%
+
+\input{sections/introduccion.tex}
+
+\input{sections/estadoarte}
+
+\input{sections/desarrollo}
+
+\input{sections/resultados.tex}
+
+\input{sections/conclusiones.tex}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% Bibliography. The entries are those of ../ref.bib and textos.bib holds the words that change with the language
+\clearpage
+
+\Urlmuskip=0mu plus 1mu\relax
+
+\phantomsection\addcontentsline{toc}{chapter}{Bibliography}
+\bibliography{textos,../ref}
+\bibliographystyle{ieeetr}
+
+%% Appendices (they do not count towards the length of the body)
+\clearpage
+\appendix
+\phantomsection\addcontentsline{toc}{chapter}{Appendices}
+% In the appendices, the title is preceded by "Appendix A.", "Appendix B."...
+\makeatletter
+\renewcommand*\@makechapterhead[1]{
+    {\Huge\bfseries \appendixname~\thechapter. #1\par \nobreak\vskip 24\p@}
+}
+\makeatother
+\input{sections/aspectos.tex}
+\input{sections/presupuesto.tex}
+\input{anexos/implementacion.tex}
+\input{anexos/esquema_campana.tex}
+\input{anexos/patrones_flink.tex}
+\input{anexos/revision_fp.tex}
+\input{anexos/validacion_externa.tex}
+\input{anexos/pilarB.tex}
+\input{anexos/ml2.tex}
+\input{anexos/orden_alertas.tex}
+\input{anexos/evaluacion.tex}
+\input{anexos/reproducibilidad.tex}
+\input{anexos/licencias.tex}
+
+\end{document}

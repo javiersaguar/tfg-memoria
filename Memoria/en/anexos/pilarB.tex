@@ -1,0 +1,107 @@
+\chapter{Pillar B in detail}
+\label{anx:pilarB}
+
+\section{Inference rules of the inventory}
+
+What the graph marks as inferred comes from what was observed through these rules, all of them deterministic:
+\begin{enumerate}
+    \item \textbf{Address of a host}: the IPv4 address it uses most as the source of the connections it initiates.
+    \item \textbf{Unmonitored hosts}: any other private address that appears in a connection. The public ones (79 on the first day and 145 on
+    the second) are grouped into a single node.
+    \item \textbf{Zone}: the /24 subnet of the address if it is internal; external or Internet otherwise.
+    \item \textbf{Service}: a non-ephemeral destination port to which someone connected.
+    \item \textbf{Role}: domain controller if it serves Kerberos and LDAP.
+    \item \textbf{Administrator}: a special privilege assignment that includes the debug privilege.
+    \item \textbf{Users}: only accounts with a domain or local identifier, excluding computer accounts.
+    \item \textbf{Session prior to the capture}: an account that creates processes on a host without any logon of its own in the capture, or
+    more than two minutes before the first one. The two minutes cover the difference between the clocks of the two sources, of up to 30
+    seconds. It is not applied when the processes start at the same time as a network logon, which is a lateral jump.
+\end{enumerate}
+Each scenario ends up with about 40 nodes and 100 inventory relationships: four monitored hosts in two subnets, a fifth unmonitored one, the
+adversary's infrastructure, the users with their sessions and privileges, and the campaigns.
+
+\section{Synthetic layer}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|>{\raggedright\arraybackslash}p{3.2cm}|c|c|l|}
+\hline
+\textbf{Vulnerability} & \textbf{Where} & \textbf{CVSS} & \textbf{EPSS} & \textbf{Effect} \\
+\hline
+CVE-2020-1472 (Zerologon) & Domain controller, RPC & 10.0 & 0.994 & Control of the domain \\
+CVE-2020-0796 (SMBGhost) & One workstation, SMB (day 1 only) & 10.0 & 0.998 & Execution as SYSTEM \\
+CVE-2020-0787 (BITS) & One workstation, local & 7.8 & 0.425 & From user to SYSTEM \\
+\hline
+\end{tabular}
+\caption{Vulnerabilities of the synthetic layer. The figures are those published by NVD and FIRST on 15 November 2026; all three are in
+the CISA catalogue of exploited vulnerabilities.}
+\end{table}
+
+SMBGhost is omitted on the second day because that service was not observed. The assets are the domain directory (criticality 10) and the user
+documents on each workstation (5). The adversary is placed in the command and control infrastructure of the emulation plan.
+
+\section{Reasoner rules}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|p{5.5cm}|l|l|}
+\hline
+\textbf{Rule} & \textbf{Condition} & \textbf{Concludes} & \textbf{Technique} \\
+\hline
+Initial access & Interactive session and outbound access & Execution (user) & T1204 \\
+Escalation by vulnerability & Execution and local vulnerability & Execution (admin.) & T1068 \\
+Escalation by session & Execution and session of an administrator & Execution (admin.) & T1548 \\
+Credential theft & Administrator and session of the account & Credentials & T1003 \\
+Lateral with credentials & Credentials, network path and administrator on the target & Execution (admin.) & T1021 \\
+Lateral over RDP & Credentials and prior RDP of the account & Execution (user) & T1021 \\
+Remote exploitation & Network path and remote vulnerability & Execution (admin.) & T1210 \\
+Domain by vulnerability & Network path to the vulnerable controller & Domain & T1210 \\
+Domain by credentials & Credentials of the built-in account & Domain & T1078 \\
+Domain by controller & Administrator on the controller & Domain & --- \\
+Domain propagation & Domain & Execution (admin.) & T1021 \\
+Directory dump (v2) & Administrator on the controller & Credentials & T1003 \\
+\hline
+\end{tabular}
+\caption{Interaction rules. The twelfth of v1 is trivial: whoever executes as administrator also does so as user.}
+\end{table}
+
+Initial access is a hypothesis: any workstation with an interactive session and outbound access can receive a lure. It is confirmed only on the
+host that first contacts the adversary's infrastructure, because that connection is the consequence of the compromise and not its condition. On
+the first day, that host makes contact 19 minutes before the second one. The rules are tested with 17 minimal cases that run Soufflé, and v2
+inherits and passes again those of v1.
+
+\section{Case study of the loop}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|l|l|c|c|}
+\hline
+\textbf{Day} & \textbf{After detecting} & \textbf{Came next} & \textbf{Feasible} & \textbf{Position} \\
+\hline
+1 & Escalation & Credential theft & Yes & 43 $\rightarrow$ 2 \\
+1 & Credential theft & Lateral movement & Yes & 18 $\rightarrow$ 2 \\
+1 & Lateral movement & Credential theft (NASHUA, false) & No & --- \\
+2 & Lateral movement & Escalation & Yes & 151 $\rightarrow$ 4 \\
+2 & Escalation & Credential theft & Yes & --- \\
+2 & Credential theft & Credential theft (controller) & Yes & --- \\
+2 & Credential theft & Credential theft (repeated) & No & --- \\
+2 & Credential theft & Lateral movement & Yes & --- \\
+\hline
+\end{tabular}
+\caption{Transitions of the case study. ``Feasible'': the real step was among those the reasoner considered possible. ``Position'': that of the
+technique in the model's list and, after the arrow, among the verified ones; only when the technique was new.}
+\end{table}
+
+The model was trained without APT29 or its campaigns. Against the techniques of the emulation plan not yet observed, 5.2 of its first ten proposals
+were right on average; with popularity, 6.0. The two non-feasible steps are thefts of credentials of an account that the adversary already had: they
+do not change their state, and the reasoner does not count them as progress.
+
+\section{Analytics and orchestration}
+
+The weights of the lowest-cost path are a declared heuristic: 0 for a confirmed step, the negative logarithm of the EPSS for one that exploits a
+vulnerability and 1 for the rest. Communities are not computed, because with four hosts they add nothing. The orchestrator is Dagster
+\cite{dagster}, with five assets per scenario and the one for indicator expiry. Its image includes Soufflé, so that the reasoner runs inside the same
+container, without access to the container manager or to the project's secrets.

@@ -1,0 +1,163 @@
+\section{Pillar C: explainable prioritisation}
+\label{sec:pilarC}
+
+Pillar~A says what has happened and Pillar~B where it can lead. Pillar~C answers the question with which the analyst starts
+the shift: \textbf{which incident do I look at first, and why}. Rule severity does not answer it: 57 of the 69 campaigns of the
+second version (83\,\%) are of high severity.
+
+\subsection{Scoring model}
+
+Each campaign is an incident. Its score is the weighted mean of the factors for which there are data, all between 0 and 1
+(Table~\ref{tab:pilarC-factores}). An attack identifier groups the campaigns that confirm the same path of Pillar~B.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|l|X|l|r|}
+\hline
+\textbf{Factor} & \textbf{How it is computed} & \textbf{Origin} & \textbf{Campaigns} \\
+\hline
+Confidence & That of the campaign, divided by 100 & Observed & 69 \\
+Tactical progress & Position of its most advanced tactic in the ATT\&CK matrix & Observed & 69 \\
+Criticality & The highest among the assets of its hosts, divided by 10 & Synthetic & 10 \\
+Proximity & $1/(1+n)$, where $n$ is the number of unconfirmed steps of the path to the most critical asset & Derived & 10 \\
+Exploitability & The highest EPSS \cite{epss} of the vulnerabilities on its hosts or within their reach & Synthetic & 10 \\
+\hline
+\end{tabularx}
+\caption{Priority factors. Only the two APT29 scenarios have a graph and, with it, the three context factors.}
+\label{tab:pilarC-factores}
+\end{table}
+
+Three decisions were settled before writing the code:
+\begin{itemize}
+    \item \textbf{A factor without data is not worth 0.} A zero would claim that there is no risk when the truth is that it is unknown. Its
+    weight is shared among the factors present, the \textbf{coverage} is published and only incidents with the same coverage are compared.
+    Matches with threat intelligence and the anomaly are always listed as absent: the addresses in the corpus are private and the anomaly
+    detector does not publish its scores.
+    \item \textbf{All weights are equal.} Weights chosen by hand would have to be justified, and with ten complete campaigns they cannot be
+    learned. Instead, it is measured how much the ranking depends on them.
+    \item \textbf{The explanation is part of the result.} Each incident carries the value, weight, contribution, origin and evidence of each
+    factor, and a text that summarises them. What is synthetic is declared as such, and what is missing, with its reason.
+\end{itemize}
+
+The first incident of the second day of APT29 serves as an example: the credential theft on the domain controller, with a score of 0.90. The
+criticality (the active directory, 10 out of 10), the proximity (no unconfirmed step remains) and the exploitability (EPSS of 0.99) each add
+0.20; confidence adds 0.15 and tactical progress, 0.15.
+
+\subsection{Evaluation}
+\label{sec:pilarC-evaluacion}
+
+\medskip\noindent\textbf{Protocol}, fixed before computing any score. The question is whether real campaigns rank above false ones. There are 53
+real and 16 false ones, according to the ground truth and the manual review. One of them, the one on NASHUA, was marked as false after the first
+measurement, and the figures were recomputed: the AUC of the score fell from 0.68 to 0.65. It is compared with severity (baseline B3) using only the
+two factors that all 69 have. The measure is the AUC, the probability that a real campaign ranks above a false one. The intervals are obtained by
+resampling whole datasets \cite{efron1993}, and ties are resolved with their expected value.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|c|c|r|r|r|}
+\hline
+\textbf{Ranking} & \textbf{AUC [95\,\% CI]} & \textbf{Difference from B3} & \textbf{P@10} & \textbf{P@20} & \textbf{Values} \\
+\hline
+B3: severity & 0.58 [0.48, 0.69] & --- & 0.90 & 0.83 & 4 \\
+Confidence only & 0.63 [0.51, 0.75] & $+0.05$ [$-0.13$, $0.23$] & 0.90 & 0.85 & 11 \\
+Tactical progress only & 0.59 [0.44, 0.74] & $+0.01$ [$-0.19$, $0.21$] & 0.80 & 0.83 & 7 \\
+\textbf{Equal weights} & \textbf{0.65 [0.51, 0.80]} & $\mathbf{+0.07}$ [$-0.13$, $0.27$] & 0.80 & 0.80 & 26 \\
+\hline
+\end{tabular}
+\caption{Ranking of the 69 campaigns. P@$k$: proportion of real ones among the first $k$ (at random, 0.77). Values: distinct scores given by each
+ranking.}
+\label{tab:pilarC-validacion}
+\end{table}
+
+\textbf{It is not demonstrated that the score ranks better than severity.} The AUC is higher, but the interval of the difference includes zero, and in
+the first ten positions it is worse. What it does provide is breaking ties: 26 distinct values against 4. By pattern, it works in P1 (0.76 against 0.56)
+and not in P3 (0.47 against 0.67): the false campaigns of P3 are mostly lateral movements read as escalation, and that tactic scores higher than
+escalation. In P2 there are no false ones.
+
+\medskip\noindent\textbf{Sensitivity.} With each weight between 70\,\% and 130\,\% of its value, the Kendall correlation with the original ranking does not
+fall below 0.84 over the 69 campaigns or below 0.87 in the two scenarios with a graph, and in the latter the first position never changes. The ranking depends
+little on the exact weights.
+
+\medskip\noindent\textbf{Case study.} On the second day of APT29, the first two positions are the two campaigns that touch the domain controller: the
+credential theft on it and the jump that reaches it. Severity does not distinguish them from another 55. Criticality separates those two campaigns, proximity
+separates one day from the other and exploitability ranks nothing: it ranges from 0.9939 to 0.9981. The first day shows the limit: the false campaign on NASHUA is
+second of four, above two real ones. \textbf{The score does not correct a wrong detection.}
+
+Five limits bound these figures:
+\begin{itemize}
+    \item With 16 false campaigns, only a large difference could be demonstrated.
+    \item Eleven of those 16 are real attacks read with the wrong pattern, and only five are noise. The test mainly measures confusion between patterns, not whether
+    the attack ranks above normal activity. The latter is measured, alert by alert, in Section~\ref{sec:pilarC-alertas}.
+    \item Distinguishing what is real from what is false is only one part of prioritising. The other, ranking the real ones by their seriousness, has not been
+    measured: there is no reference seriousness independent of the factors.
+    \item Of the ten campaigns with a graph, nine are real, and they all belong to two attacks. The context factors rest only on the sensitivity analysis and on the
+    case study.
+    \item The manual review was carried out by the author, as in Pillar~A.
+\end{itemize}
+
+\subsection{Ranking of the alerts}
+\label{sec:pilarC-alertas}
+
+The previous test compares campaigns with each other, and there is no normal activity among them. For the analyst another question also matters: among all the
+alerts, \textbf{do those of the attack rank above the normal ones?} Rule severity was compared with a published signal, \textbf{variety} \cite{uetz2026}: how many
+distinct rules fire on the same host around the alert. An attack usually triggers several rules in succession, and a false alarm tends to repeat the same one. For an
+alert $a$ on host $h$,
+\[
+V(a)=\sum_{r\,\in\,R_h}\max\!\left(0,\;1-\frac{d_r(a)}{30\ \text{min}}\right),
+\]
+where $R_h$ are the rules that fire on $h$ and $d_r(a)$, the time to the closest alert of rule $r$. The time span is that of the article and has not been tuned.
+
+\medskip\noindent\textbf{Protocol}, fixed before computing any signal on the data that decide. These are seven scenarios of the AIT Alert Data Set \cite{aitads}, with
+Wazuh alerts on Linux hosts and a label on each alert. The measure is the AUC in which all rules weigh the same, so that a massive scan does not decide for the others.
+Variety is adopted if it beats severity with $p<0.05$ in the Wilcoxon test \cite{wilcoxon1945} and improves by at least 0.05 on average.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|l|c|c|l|}
+\hline
+\textbf{Data} & \textbf{Unit} & \textbf{Severity} & \textbf{Variety} & \textbf{Value of the test} \\
+\hline
+\textbf{AIT (Linux), seven scenarios} & \textbf{Alert} & \textbf{0.61} & \textbf{0.92} & \textbf{Decisive} \\
+AIT, without equalising the rules & Alert & 0.994 & 0.999 & Informative \\
+AIT (Linux), seven scenarios & Row & 0.62 & 0.97 & Exploratory \\
+DEDALE (Windows) & Row & 0.63 & 0.95 & Exploratory \\
+\hline
+\end{tabular}
+\caption{AUC of attack against normal activity. For AIT, mean of the seven scenarios. A row groups the repetitions of a rule on a host.}
+\label{tab:pilarC-alertas}
+\end{table}
+
+\textbf{Variety meets the criterion: it wins in all seven scenarios} ($p=0.016$) and improves by 0.31 on average. The advantage lies in the rules that fire a few times:
+without equalising them, the massive scan dominates the count and both signals rank almost perfectly.
+
+\medskip\noindent\textbf{Where it is used.} Only to rank alerts. As a factor of the campaigns it adds nothing, because the patterns already require several distinct
+rules and almost all would have the maximum value: the AUC in Table~\ref{tab:pilarC-validacion} would fall from 0.65 to 0.62. The score of the incidents does not change.
+
+\medskip\noindent\textbf{Repetitions in one row.} Variety fails against a long and monotonous attack, such as the DNS exfiltration of two of the scenarios, which repeats
+the same alert for days. That is why alerts of the same rule and the same host, without gaps of more than one hour, are grouped into a \textbf{row}, which takes the
+moment of greatest variety. The 6,927 alerts of our own corpus become 1,040 rows.
+
+\medskip\noindent\textbf{It is not confirmed on Windows.} To check it by rows, another protocol was fixed on DEDALE \cite{dedale}, with a minimum of six cases, one per
+host and attack day. Only three days left alerts, so \textbf{it was stopped without measuring}. The comparison in Table~\ref{tab:pilarC-alertas} was made afterwards, as an
+exploration. In the final evaluation, with APT29, severity showed more actions of the attack earlier in six of eight comparisons (Section~\ref{sec:res-orden}). The details
+are in Appendix~\ref{anx:orden}.
+
+Four limits bound this result:
+\begin{itemize}
+    \item The seven scenarios share environment and attack plan, so the confidence of the test is somewhat optimistic. In addition, their users are simulated.
+    \item On Windows and with Sigma rules there are only published figures by alert (0.92 against 0.53 on DEDALE \cite{uetz2026}) and the exploration by rows.
+    \item Variety looks 30 minutes ahead. Live, only the past is known, and on DEDALE it falls from 0.95 to 0.91.
+    \item It indicates which host and which moment to look at first, but within a host it is almost a tie. There severity helps more, and that is why the list offers both
+    rankings.
+\end{itemize}
+
+\subsection{Query interface}
+\label{sec:pilarC-api}
+
+The scores are stored in the analytical store, and a read-only API (FastAPI \cite{fastapi}) serves them with its OpenAPI contract: the list of incidents, the incident page
+with its breakdown, the attack path of those that have a graph, the list of alerts grouped into rows, a general summary and the status of the service. The list of alerts is
+ranked by variety or by severity, and each row carries the rules that fired around it, which are what explain its position. A service that is down is reported as such, and not
+as an empty list. The portal, described in Section~\ref{sec:portal}, reads from this API.

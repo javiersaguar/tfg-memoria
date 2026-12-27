@@ -1,0 +1,105 @@
+\section{Zenit: the analyst's portal}
+\label{sec:portal}
+
+The three pillars produce incidents, paths and scores. The portal, called \textbf{Zenit} like the complete tool, turns them into something
+that a person can read and use to decide. Its design starts from Endsley's model of situational awareness \cite{endsley1995}, which
+distinguishes three levels: perceiving what is happening, comprehending what it means and projecting how it may continue. Showing alerts only
+covers the first.
+
+\subsection{Organisation}
+
+The portal is divided into five sections, one for each question of the analyst (Table~\ref{tab:portal-secciones}). Within each one, a submenu
+switches between views of the same matter. The chosen attack and the instant under examination are kept when moving from one view to another
+and are part of the address, so that any screen can be linked to.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|l|X|X|l|}
+\hline
+\textbf{Section} & \textbf{Question} & \textbf{Views} & \textbf{Level} \\
+\hline
+Situation & What the attacker has taken and how far they can get & Summary, network, world & Comprehension, projection \\
+Investigation & What has happened and with what evidence & Incidents, alerts, graph, timeline & Perception, comprehension \\
+Response & What to do first & Plan, copilot & Decision \\
+Threats & Who it resembles and what is not monitored & ATT\&CK matrix, actors, reports, indicators & Comprehension \\
+Platform & How far the system can be trusted & Data flow, observability, evaluation, project & --- \\
+\hline
+\end{tabularx}
+\caption{Sections of the portal and level of situational awareness to which each one contributes. Decision comes after the three levels, and
+the last section is about the tool itself.}
+\label{tab:portal-secciones}
+\end{table}
+
+The main views first answer with a sentence computed from the data and then show the evidence. The page of an incident
+(Figure~\ref{fig:portal-incidentes}) tells what happened, with the command the attacker executed, and separates the indications, the breakdown of
+the Pillar~C priority and the Pillar~B path.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.9\textwidth]{img/portal-incidentes.png}
+\caption{List of incidents by priority and page of the first one, the credential theft on the domain controller on the second day of APT29. The
+interface of the portal is in Spanish.}
+\label{fig:portal-incidentes}
+\end{figure}
+
+\subsection{The network over time and the containment measures}
+\label{sec:portal-contencion}
+
+The main view draws the network in 3D, or on an equivalent plane, and goes through it over time. At each instant it distinguishes what has already
+happened from what \textbf{could} happen. To do so, the Pillar~B reasoner is evaluated at each moment at which some fact changes, and it is verified that
+at all of them it matches the paths of \texttt{attack\_v2.dl}.
+
+On that view, measures are tested: isolating a host, changing a password or fixing a vulnerability. The system recomputes what the attacker has left
+(Figure~\ref{fig:portal-contencion}) and searches for the smallest set of measures that leaves them with no way out, using only what was known at that
+instant. It also indicates who each one would affect, according to the observed connections. \textbf{It proposes, but executes nothing.}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{img/portal-contencion.png}
+\caption{Second day of APT29 at 08:00. On the left, without measures, the attacker can reach four other hosts from UTICA. On the right, when UTICA is
+isolated, the model derives no further step.}
+\label{fig:portal-contencion}
+\end{figure}
+
+For the response to be immediate, these rules are written twice: in Datalog and in the portal's code. Two versions can diverge, so an automatic test
+compares both on the \textbf{2,118 cases} solved by Soufflé, which combine instants and measures of the two days of APT29. They all match. This demonstrates
+that the two versions are equivalent, not that the recommendation is correct: the computation assumes that the measures are applied in full and at the same
+time, does not contemplate the attacker re-entering through another host and only knows the paths that come from the data and the inventory, part of which is
+synthetic.
+
+The response plan orders the measures according to the phases of the NIST SP~800-61 guide \cite{nist80061}, each with the evidence that justifies it. The
+copilot answers questions about the data by means of rules, without a language model, and accompanies each statement with its citation. If it cannot cite it, it
+does not make it.
+
+\subsection{Honesty of what is shown}
+
+A convincing interface can present as certain what is only probable. Three decisions prevent it:
+\begin{itemize}
+    \item \textbf{Provenance is visible.} What is observed, what is deduced and what is hypothetical have different strokes. What is invented is labelled where it
+    appears: the flow of alerts on the world map, because the addresses in the corpus are private, and the fictitious demonstration company.
+    \item \textbf{Resembling is not being.} When comparing the techniques seen with those of the ATT\&CK groups, the portal warns that the result changes with the
+    similarity measure and does not allow the attack to be attributed.
+    \item \textbf{A failure is not disguised.} If the API does not respond, a copy of the data is used and a notice is given. If the API rejects a request, the error is
+    shown.
+\end{itemize}
+
+Moreover, telemetry is written by the attacker. Commands, process names and accounts are always displayed as text, never as code, and malicious indicators are presented
+defanged so that they cannot be opened by mistake.
+
+\subsection{Implementation and checks}
+
+It is a React and TypeScript application that reads the read-only API of Section~\ref{sec:pilarC-api}. The 3D scenes use three.js and are only downloaded in the views that
+need them. They always have a flat alternative, which is the one shown if the browser does not support 3D graphics. Colour contrast is checked automatically in both themes
+against the minimums of WCAG level AA \cite{wcag22}, and animations are disabled if the operating system so requests.
+
+The portal has 932 automated tests. Others go through it in a real browser, with and without the API, at three screen widths, and fail if an error appears or if something is
+out of place.
+
+Three limits bound this part:
+\begin{itemize}
+    \item \textbf{It has not been evaluated with analysts.} The tests demonstrate that it works, not that it helps to decide better or faster. Measuring that would require a user
+    study.
+    \item Only the two days of APT29 have a network map. In the other captures the incidents and the alerts can be seen, but not the projection or the measures.
+    \item It is a single-user prototype. There is no access control, the data are not updated live and the triage is stored only in the browser.
+\end{itemize}

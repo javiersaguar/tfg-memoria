@@ -1,0 +1,78 @@
+\chapter{External validation in detail}
+\label{anx:validacion}
+
+\section{Isolated loading}
+
+Each external dataset is loaded with its run identifier, from which come its own \textit{topics} (\texttt{raw.fa.<id>.*},
+\texttt{norm.fa.<id>.*} and the detection ones) and its consumer groups. The steps are always the same:
+\begin{enumerate}
+    \item snapshot of the store before loading;
+    \item replay and normalisation, checking that the raw data equal the normalised data plus those rejected with a reason;
+    \item detection in batches;
+    \item storage in ClickHouse;
+    \item patterns in Flink with the plan without ground truth;
+    \item snapshot again.
+\end{enumerate}
+The load is only accepted if the two snapshots of the 110 datasets of Pillar~A match. The second version of the patterns reads the same
+normalised \textit{topics} and writes to \texttt{det.v2.<grupo>.*} and to a campaigns table of its own, so v1 and v2 are compared on the same
+events.
+
+\section{COMISET: census and selection}
+
+The real network archive takes up 31.7\,GB compressed and 934.5\,GB uncompressed. It was read as a stream, without decompressing it to disk, and
+the full census took 59 minutes: 202.3 million records, 16 hosts and 14 days, of which 99.98\,\% are from Sysmon. Before detecting, the selection
+was fixed:
+\begin{itemize}
+    \item 8 hours per host, spread over all its activity;
+    \item a cap of 20,000 records per hour.
+\end{itemize}
+This gives 110 hours and 1.75 million records, and each hour is a dataset. 99.91\,\% is normalised; the rejects are Sysmon types without a mapper
+(DNS, pipes and others).
+
+In the COMISET laboratory, the criterion was also fixed before detecting:
+\begin{itemize}
+    \item the attack hours are those with the most labels of the techniques the patterns look at;
+    \item the control ones, hours without any of those labels;
+    \item each attack hour is trimmed to the labelled activity, with a 10-minute margin.
+\end{itemize}
+The labels turned out to be mostly noise from the rules that assign them: 95\,\% of the injection ones are Explorer opening Task Manager, those of
+credentials in the registry are writes by System Restore and the accesses to LSASS are by system services with harmless permissions. Choosing by number of
+labels chose noisy hours, not attack hours. The real attack in the sample (the exploitation of a remote control service) gives two high-level alerts; the
+elevation is not covered by any rule, and it is left uncorrected because the dataset is for validation. The budget of about 600,000 events was imposed by
+detection. A single host falls into a single partition and is processed by a single detection process: about 255 events per second with v1 and about 90 with
+v2. It was necessary to be able to resume detection without duplicating.
+
+\section{Our own laboratory}
+
+The laboratory telemetry carries no record number, and its time is in the local time zone of the virtual machine. The adapter does two things:
+\begin{itemize}
+    \item it converts the time to UTC with the declared time zone and checks it against Sysmon's UTC time field, with an exact offset of 120 minutes in the
+    11,959 events that carry it;
+    \item it takes the line of the source file as the identity of the event.
+\end{itemize}
+99.5\,\% is normalised; only the 81 Sysmon DNS queries are left out. The cut between the attack and the baseline was set 37 minutes after the last attack window.
+
+The virtual machine was deleted during development, but the data had been kept. The labelling script was rebuilt from them, and it reproduces row by row the final
+dataset of 14,895 events. The script that orchestrated the capture was lost, so the capture cannot be repeated exactly.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|r|l|}
+\hline
+\textbf{Technique (tests)} & \textbf{Alerts in window} & \textbf{Specific rules} \\
+\hline
+\texttt{T1547.001} (19) & 138 & Startup folder, autorun keys \\
+\texttt{T1070} (2) & 12 & \texttt{fsutil} \\
+\texttt{T1055} (3) & 15 & None (only the scaffolding of the testing framework) \\
+\texttt{T1003.001} (5) & 40 & \texttt{procdump} on LSASS, \texttt{comsvcs.dll} \\
+\hline
+\end{tabular}
+\caption{Alerts within the windows of the manifest. Some of them are the reconnaissance with \texttt{whoami} and \texttt{hostname} launched by the testing framework
+itself.}
+\end{table}
+
+The P1 campaign starts 13 minutes before the dump. The first piece of evidence is a registry backup made by a persistence test, which a rule for dumping registry hives
+mistakes for a dump. It is an imprecision of the rule, not of the pattern. In the baseline, 518 of the 553 alerts are low-level reconnaissance (\texttt{whoami} and
+\texttt{systeminfo}) launched by the simulated activity generator, and none opens a campaign. The baseline also includes a reboot of the machine during which the persistence left
+by the attack is executed: its six high-level alerts are true positives, not false alarms.

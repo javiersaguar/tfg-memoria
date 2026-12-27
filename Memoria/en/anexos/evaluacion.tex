@@ -1,0 +1,139 @@
+\chapter{Evaluation details}
+\label{anx:evaluacion}
+
+This appendix completes Chapter~\ref{cap:resultados}. The long reports, the CSV files and the measurement packages are in the code
+repository, in \texttt{docs/} and \texttt{eval/resultados/}.
+
+\section{APT3: from the plans to the alert}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|r|r|}
+\hline
+\textbf{Measure} & \textbf{CALDERA} & \textbf{Empire} \\
+\hline
+Sub-steps in the MITRE table & 44 & 60 \\
+Supported by the exercise plan & 38 & 60 \\
+\textbf{With the action located in the records} & \textbf{23} & \textbf{45} \\
+Normalised & 23 & 45 \\
+\textbf{With an alert on the same record} & \textbf{10 (43.5\,\%)} & \textbf{15 (33.3\,\%)} \\
+\ldots and correct parent technique, among the comparable ones & 4 of 23 & 7 of 44 \\
+With evidence in a campaign & 0 & 0 \\
+\hline
+Original records & 101,904 & 121,659 \\
+Normalised records & 78,632 & 120,196 \\
+Alerts & 36,695 & 662 \\
+Actions visible in the first 5 / 10 / 20 / 50 rows & 0 / 0 / 5 / 10 & 0 / 5 / 11 / 15 \\
+\hline
+\end{tabular}
+\caption{Result on the held-out set, with v2 unchanged.}
+\label{tab:anx-apt3}
+\end{table}
+
+The reference was obtained by reading the attackers' plans and the original records, never the alerts. It was verified that neither
+of the two captures appears in the development tables and that no Windows rule cites them. It favours actions that leave a specific
+trace, and for that reason it is not compared with APT29. The fact that the annotation of a sub-step is missing does not prove that it
+was not executed.
+
+\section{Version 3: what changes and what it costs}
+
+The Splunk Attack Data reference was fixed before running the rules: 17 actions, 32 annotated records and 216,912 distinct events in
+thirteen files. The two versions were run twice on the same inputs, with identical outputs.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+ & \multicolumn{2}{c|}{\textbf{Alerts}} & \multicolumn{2}{c|}{\textbf{Campaigns (without annotated action)}} \\
+\textbf{Capture} & \textbf{v2} & \textbf{v3} & \textbf{v2} & \textbf{v3} \\
+\hline
+Splunk, individual tests & 3,392 & 3,345 & 5 (2) & 33 (25) \\
+Splunk, simulation & 3,888 & 3,882 & 1 (0) & 2 (0) \\
+APT3 with CALDERA & 36,695 & 18,532 & 0 & 3 (0) \\
+APT3 with Empire & 662 & 662 & 1 (1) & 24 (20) \\
+\hline
+\end{tabular}
+\caption{Volume of each version. A campaign without an annotated action is not necessarily false, because the reference does not cover
+everything that happened.}
+\label{tab:anx-v3}
+\end{table}
+
+On the historical corpus, with the 6,927 stored alerts, each change was measured separately:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|p{3.4cm}|X|X|}
+\hline
+\textbf{Change} & \textbf{What it improves} & \textbf{What it costs} \\
+\hline
+Per-log filter & Removes 1,647 alerts from a misdirected rule. The units to review drop from 6,387 to 4,740 & Nothing measurable: no
+campaign changes \\
+Stricter P1 & Removes 7 false campaigns and 1 of noise & 13 of the 32 correct ones: ten for having a single rule and three for not
+including access, file or clean-up \\
+P4, discovery & Collects 24 campaigns in captures with an attack & 169 in our own laboratory, 105 of them in its baseline without attack.
+None on the 15 normal COMISET hosts \\
+\hline
+\end{tabularx}
+\caption{Effect of each change in version~3 on the data already known.}
+\label{tab:anx-v3-coste}
+\end{table}
+
+One of the twenty P1 campaigns that are kept could not be compared in full, because part of its evidence is no longer in the alerts table.
+The P4 campaigns have not been labelled one by one, except by the origin of the capture.
+
+\section{Performance: means and method}
+
+The machine is a laptop with a Ryzen~9 8940HX, 24 threads and 43\,GB of memory assigned to Linux, and an RTX~5070 GPU with 8\,GB. Capacity is
+measured with the inputs already loaded in the bus. Latency starts when the producer accepts sending the record and ends at the first read of
+the alert, in the bus or in the store.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}[t]{|l|r|}
+\hline
+\textbf{Peak memory} & \textbf{MiB} \\
+\hline
+Normaliser & 240 \\
+Each of the six detectors & 299 \\
+Writing events & 542 \\
+Event bus & 739 \\
+ClickHouse & 1,443 \\
+Flink, manager and worker & 2,391 and 1,916 \\
+\hline
+\end{tabular}
+\hspace{0.5cm}
+\begin{tabular}[t]{|l|r|r|}
+\hline
+\textbf{Portal query (ms)} & \textbf{p50} & \textbf{p99} \\
+\hline
+List of incidents & 6.1 & 8.4 \\
+Details of an incident & 3.3 & 4.3 \\
+Attack paths & 5.2 & 7.4 \\
+Alerts ranked by variety & 9.0 & 12.2 \\
+Evidence of the incident & 8.7 & 12.1 \\
+Situation summary & 91.0 & 113.0 \\
+\hline
+\end{tabular}
+\caption{Memory and response times. The queries are made by a single local client, without counting the time the browser takes to render.}
+\label{tab:anx-recursos}
+\end{table}
+
+The cost of the models is small: fitting a forest of the anomaly detector takes 0.13 seconds, analysing a full report, 0.75 seconds with
+2.2\,GB of GPU memory, and training the extractor, about six minutes. The Flink jobs add up
+to 20.6 seconds of computation, but 104 from launch to close, because they start separately.
+
+\section{How to check the figures}
+
+The checks do not need the original data: they recompute the tables from the stored measurements and compare them byte by byte. The
+correlation computation (\texttt{eval/run\_evaluation.py}) does read the database, always in read-only mode.
+
+\begin{lstlisting}[language=bash,caption={Checking the published results.},label={lst:evaluacion}]
+.venv/bin/python -m eval.reserve.report --check   # APT3
+.venv/bin/python -m eval.v3.report --check        # version 3 and Splunk
+.venv/bin/python -m eval.perf.report --check      # performance
+.venv/bin/python -m eval.perf.http_tcp --check    # portal queries
+\end{lstlisting}

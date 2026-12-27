@@ -1,0 +1,308 @@
+\chapter{Implementation details and technical incidents}
+\label{anx:implementacion}
+
+This appendix gathers the implementation details that Chapter~\ref{cap:desarrollo} summarises, and the technical incidents
+encountered during development. They are documented because several of them produced no visible error and would have invalidated the
+results without anything giving them away.
+
+\section{Development environment}
+\label{anx:entorno}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Profile} & \textbf{Services} & \textbf{Use} \\
+\hline
+\texttt{core} & Event bus and console & Always active \\
+\texttt{stream} & Processing engine & Detection development \\
+\texttt{store} & Analytical store & Querying and evaluation \\
+\texttt{graph} & Graph database & Work on Pillar B \\
+\texttt{cti} & Intelligence platform & CTI ingestion \\
+\texttt{observability} & Metrics and visualisation & Monitoring \\
+\hline
+\end{tabular}
+\caption{Deployment profiles defined.}
+\label{tab:perfiles}
+\end{table}
+
+\subsection{Environment incidents}
+
+Building the environment presented a chain of incompatibilities derived from using very recent versions of the operating system and of the
+Python interpreter, which are documented for their practical value:
+
+\begin{itemize}
+    \item The Linux distribution used is later than the versions for which official repositories of some components exist, which made it
+    necessary to pin explicitly the repository of the latest long-term support version available.
+    \item The system's Python version (3.14) lacks precompiled packages for the libraries that integrate with the processing engine, whose
+    dependencies do not yet support that version. It was solved with a separate virtual environment with Python 3.12, keeping the main
+    environment for the rest of the code.
+    \item The integration library requires a Java virtual machine on the host, not only in the containers, which is not evident until the first
+    invocation fails.
+\end{itemize}
+
+\section{Selection of the subset of the schema}
+
+OCSF defines a large number of event classes, of which only a subset is relevant to the telemetry considered. The selection was made from the
+classes actually present in the datasets, and was organised in three waves of implementation so that the system would be functional from the first
+one.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|l|}
+\hline
+\textbf{OCSF class} & \textbf{\texttt{class\_uid}} & \textbf{Sources it absorbs} \\
+\hline
+File System Activity & 1001 & File creation and writing \\
+Module Activity & 1005 & Loading of dynamic libraries \\
+Scheduled Job Activity & 1006 & Scheduled tasks and services \\
+Process Activity & 1007 & Process creation, termination and access \\
+Event Log Activity & 1008 & Tampering with the audit log \\
+Script Activity & 1009 & Script execution \\
+Account Change & 3001 & Account creation and modification \\
+Authentication & 3002 & Logons \\
+Authorize Session & 3003 & Special privilege assignment \\
+Group Management & 3006 & Group membership changes \\
+Network Activity & 4001 & Network connections \\
+DNS Activity & 4003 & Name resolution \\
+\hline
+\end{tabular}
+\caption{Subset of OCSF classes adopted.}
+\label{tab:ocsf}
+\end{table}
+
+The treatment of \textbf{Windows registry} events deserves a specific mention. The base OCSF schema does not define a specific class for this
+category, so it was decided to assign them to the closest class while keeping all the original detail in the \texttt{unmapped} field. The decision
+is documented as such, since a future extension of the schema could cover this case more precisely.
+
+
+\section{Schema design}
+
+The design adopts a \textbf{hybrid} strategy. The fields that usually take part in filters and aggregations are promoted to dedicated columns with
+specific types, while the full OCSF event is kept intact in an additional column. This obtains the performance of a column-oriented database on
+frequent accesses without giving up the flexibility of having the complete data when an unforeseen field is required.
+
+The most relevant modelling decisions are the following:
+
+\begin{itemize}
+    \item The \textbf{sorting key} is set on the pair (host, time), which corresponds to the dominant access pattern in incident investigation: what
+    happened on a specific machine during a given time window.
+    \item \textbf{Partitioning} is by month, which makes it easier to manage and purge the store by time ranges.
+    \item The \textbf{detection signals} precomputed during normalisation are materialised as boolean columns, which reduces investigation queries on
+    adversary behaviour to trivial filters.
+    \item \textbf{Specific encodings} are applied per column: delta plus compression for timestamps, whose values are close to each other, and dictionary for
+    low-cardinality fields such as host or class names.
+\end{itemize}
+
+
+\section{Observability}
+\label{anx:observabilidad}
+
+Metrics are collected by a time series system that periodically queries the endpoints of each component. The event bus, both nodes of the processing engine
+and the analytical store were instrumented, activating the corresponding exposure mechanism in each case.
+
+On that basis three dashboards were built, provisioned \textbf{declaratively}, that is, defined as versioned configuration files and not configured by hand, to
+meet the reproducibility requirement NFR1:
+
+\begin{description}
+    \item[\textit{Pipeline} health] Status of the event bus, volume per \textit{topic}, resources consumed by the processing engine and activity of the
+    analytical store. It verifies that the infrastructure works correctly.
+    \item[Security panel] Distribution of events by OCSF class, active detection signals, reconstructed timeline of the attack and most frequent processes. It is the
+    view intended for the analyst.
+    \item[Data coverage and quality] Normalisation coverage, distribution by channel and event type, datasets loaded and temporal integrity indicators. It supports
+    the metrics reported in the evaluation.
+\end{description}
+
+Three more were added in the following phases: lateral movement, campaigns and external validation.
+
+
+\section{Sigma rule evaluator}
+\label{anx:evaluador-sigma}
+
+\subsection{Scope of the supported modifiers}
+
+The Sigma format allows a wide set of modifiers that alter the comparison of values. Implementing them all would be a project in itself, so the scope was bounded from a
+measurement over the complete rule repository.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|}
+\hline
+\textbf{Modifier} & \textbf{Occurrences} & \textbf{Cumulative} \\
+\hline
+\texttt{contains}    & 3,362 & 45.1\,\% \\
+\texttt{endswith}    & 2,494 & 78.5\,\% \\
+\texttt{all}         &   854 & 90.0\,\% \\
+\texttt{startswith}  &   431 & 95.8\,\% \\
+\texttt{re}          &   155 & 97.9\,\% \\
+\hline
+Rest (\texttt{windash}, \texttt{cidr}, others) & 158 & 100\,\% \\
+\hline
+\end{tabular}
+\caption{Frequency of use of the Sigma modifiers in the public repository.}
+\label{tab:modificadores}
+\end{table}
+
+Five modifiers cover 97.9\,\% of the actual uses. The evaluator implements all of them, together with the logic for composing conditions (conjunction, disjunction, negation
+and quantification). Unsupported constructs are detected explicitly and the corresponding rule is skipped, instead of producing a silently incorrect evaluation.
+
+\subsection{Optimisation}
+
+The initial implementation rebuilt the condition tree of each rule in each evaluation. Over a set of 2,093 rules, this meant repeating more than 385,000 times a task that can
+be done only once per rule.
+
+Two optimisations were introduced:
+
+\begin{itemize}
+    \item \textbf{Precompilation}: the condition tree is built only once, when the rule is loaded.
+    \item \textbf{Routing by event type}: each rule declares the log category it applies to, which makes it possible to discard beforehand those that cannot match the type of
+    the event being evaluated.
+\end{itemize}
+
+The combined effect is shown in Table~\ref{tab:optimizacion}. The essential check is that the set of detections produced remained \textbf{identical}: it is an optimisation, not an
+approximation.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|r|}
+\hline
+\textbf{Version} & \textbf{Time} & \textbf{Improvement} & \textbf{Detections} \\
+\hline
+Not optimised & 108.6 s & --- & 10 \\
+Optimised    & 1.49 s & 73$\times$ & 10 \\
+\hline
+\end{tabular}
+\caption{Effect of the optimisations on the reference dataset (184 events, 2,093 rules).}
+\label{tab:optimizacion}
+\end{table}
+
+
+\section{Anomaly detector: protocol and controls}
+\label{anx:anomalias}
+
+\subsection{Experimental protocol}
+
+Training uses Isolation Forest \cite{isolationforest} in the scikit-learn implementation \cite{scikitlearn}, and two strategies are compared:
+
+\begin{enumerate}
+    \item \textbf{Training with clean windows}: only those without objective signs of malicious activity. It corresponds to the canonical approach of learning normal
+    behaviour.
+    \item \textbf{Training with contamination}: all the windows, declaring the expected proportion of anomalies.
+\end{enumerate}
+
+A \textbf{supervised} variant with random forests is also included, with and without compensation of the imbalance by SMOTE \cite{smote}.
+
+The evaluation set is kept \textbf{strictly separate} from the training set: a complete scenario is held out, for which the alerts of the rule layer are available as an
+external reference. All experiments are recorded in MLflow \cite{mlflow} with their parameters, metrics and seeds, guaranteeing their reproducibility.
+
+\subsection{Experimental controls}
+
+Together with the models, two controls are included whose function is to bound the real merit of the results:
+
+\begin{itemize}
+    \item \textbf{Volume control}: a model trained with a \textbf{single} feature, the number of events in the window. If it reached a performance comparable to that of the
+    full model, it would be demonstrated that the contribution of the multivariate approach is marginal.
+    \item \textbf{Ablation of potentially circular features}: those that take part in the definition of ``clean window'' are excluded, to rule out that the model takes
+    advantage of information derived from its own training criterion.
+\end{itemize}
+
+\section{Contamination of the laboratory dataset}
+\label{anx:laboratorio}
+
+The review of the first dataset uncovered three \textbf{sources of contamination} that would have invalidated the labelling without producing any error:
+
+\begin{itemize}
+    \item The PowerShell module log accounted for 59\,\% of the dataset and was almost entirely internal noise from the testing framework itself, distributed equally between
+    both classes. It was disabled and only script block logging was kept, which captures the actual content.
+    \item The internal context calls of the test executor (\texttt{whoami.exe}, \texttt{hostname.exe}) accounted for 62\,\% of the malicious samples at process level. After
+    filtering them, the malicious samples went from 1,052, with a single window concentrating 78\,\%, to 147 well distributed among techniques.
+    \item A system service was writing application compatibility telemetry during the attack windows, which added 16 mislabelled rows.
+\end{itemize}
+
+\section{Technical incidents}
+\label{anx:incidencias}
+
+\subsection{Incident: time synchronisation between sources}
+\label{sec:incidencia_temporal}
+
+During validation an error was detected with potentially serious consequences that produced no failure at all. The two telemetry channels considered expose different time fields:
+the extended telemetry includes a field with the timestamp in UTC in addition to the standard field, while native auditing only has the latter. The initial implementation
+prioritised the apparently more precise field when it was available.
+
+The result was an offset of sixteen hours between both channels that completely reordered the reconstructed sequence: the final stage of the attack, the clearing of the audit log,
+appeared as the first one. The error generated no reject or warning, and only became visible when inspecting the logical consistency of the chain of events.
+
+The correction consisted of basing normalisation on the time field that is \textbf{common and consistent} across sources, instead of the most specific one. The lesson can be
+generalised: in a system that correlates multiple sources, homogeneity of the time criterion prevails over the nominal precision of each source considered separately.
+
+After the correction, the reconstructed sequence shows a consistent interleaving of both sources with millisecond resolution, a necessary condition for the sequence detection of
+Pillar~A.
+
+
+\subsection{Incident: exposure of the storage service}
+
+A second incident is documented because it is not evident. The storage service, run in a container with the corresponding port published, rejected the connections coming from the host
+despite responding correctly to requests originating inside the container itself. The symptom was misleading, since the error returned suggested a network or port forwarding problem.
+
+The diagnosis was reached by checking that the service did not respond either to requests addressed to its own network address: it was listening only on the internal loopback
+interface. The solution consisted of explicitly declaring the listening interface in the server configuration.
+
+
+\subsection{Incident: event time blocked by inactive partitions}
+\label{sec:incidencia_watermark}
+
+The cause turned out to be a non-obvious consequence of the partitioning decision adopted. Since the host name is used as the key and the dataset contains a single host, all the events
+are concentrated in a single partition, leaving the others empty.
+
+The processing engine computes the global watermark as the minimum of the watermarks of all its sources. Partitions that receive no data never emit any watermark, so the minimum remains
+undefined and \textbf{event time never advances}. The consequence is that no time window is ever considered closed and the engine issues no result at all, without producing an error
+that gives it away.
+
+The diagnosis was reached by elimination, reducing the pattern to a single event, which should have issued one match for each input event, and checking that it did not produce any output
+either, which ruled out a problem in how the pattern was expressed and pointed to the time mechanism. The solution consists of configuring an idle time after which a source without data is
+marked as idle and stops blocking the computation.
+
+Once the incident was solved, the two-event pattern correctly issued the expected matches, chained and with the original timestamps of the capture. This validated the technology and ruled
+out the need to resort to the alternative foreseen as a contingency plan.
+
+This incident illustrates a non-trivial interaction between two independent design decisions: partitioning by host, adopted to guarantee the order of events, has the side effect of
+disabling the time progress mechanism when the number of hosts is lower than the number of partitions.
+
+\subsection{Incident: the time of the events was that of collection}
+
+The first day of APT29 does not include the event creation time field, and normalisation resorted to the collector's timestamp, which corresponds to the instant of \textbf{reception}.
+The offset measured on the events that do carry the real time has a median of 6.2\,s, a 95th percentile of 74.9\,s and a maximum of 101.2\,s. What is serious is its spread, of
+26.7\,s: the events were reordered among themselves and there was no constant shift to correct.
+
+The correction establishes a chain of priority between the available time sources, with the time zone conversion derived per dataset, and marks each event with the source used. No source is
+reliable in all datasets: Sysmon's UTC time, the most precise in APT29, is off by 19 hours in the credential theft captures. With the corrected time, an impossible inversion documented
+until then disappeared, in which the remote process appeared three seconds before the connection that causes it: the connection now comes 116\,ms earlier. One limitation of the source data
+remains: 26.6\,\% of the APT29 events only have one-second resolution.
+
+
+\subsection{Incident: the identity of events and alerts}
+
+During this phase it was found that 15\,\% of the normalised APT29 events were byte-for-byte identical to another one, because the OCSF event did not keep the source record number. Two
+distinct occurrences with the same fields became indistinguishable, and the alerts duplicated by reprocessing could not be separated from the legitimate ones. It was solved by giving both
+a \textbf{deterministic identity}: the event keeps its record number (or, if the source does not provide it, the ordinal of the line in the file), the alert is identified by the digest of
+the event and the rule, and the tables of the store deduplicate by that identity. The final check was to recover exactly the 741 alerts documented for APT29 and the event figures of each
+dataset counted against its source file.
+
+\subsection{Network edges of pattern P2}
+
+Building the edges uncovered several problems that produced no error at all. Under the same OCSF network activity class coexist the logical connections of Sysmon and each flow allowed by the
+Windows firewall; filtering by class gave 3,480 WinRM connections where the source file has 12. The map from IP addresses to hosts, if it also counts inbound records, becomes silently
+corrupted: one host came to win its own address by a single vote. It was solved by counting only outbound connections, in which the source address is by definition the host's own. And the
+loopback address written in unabbreviated form fabricated false edges until its spelling was normalised.
+
+\subsection{Arrival disorder in continuous mode}
+
+The previous validation was carried out with bounded sources. In continuous mode, the watermark discards without warning the events that arrive with more delay than allowed, so before
+launching the patterns the \textbf{disorder} of arrival was \textbf{measured}:
+
+\begin{itemize}
+    \item Within the same dataset, alerts arrive up to 293\,s late with respect to later ones, as an effect of the parallel detectors. With a 30\,s watermark, 220 alerts (18\,\%) would be
+    lost; with 5 minutes, none. The figure is inflated because the corpus is replayed tens of times faster than real time.
+    \item The intermediate \textit{topics}, initially written without ordering, would have arrived ``late'' in 74--78\,\% of cases. It was decided to publish them in event time order.
+    \item When captures from different years are replayed at the same time, the disorder between datasets reaches years. It is an artefact of the replay that does not exist in production.
+\end{itemize}

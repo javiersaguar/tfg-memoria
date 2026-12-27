@@ -1,0 +1,56 @@
+\chapter{Licences}
+\label{anx:licencias}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|l|l|X|}
+\hline
+\textbf{Component or resource} & \textbf{Licence} & \textbf{Use in this work} \\
+\hline
+\multicolumn{3}{|l|}{\textit{Data and knowledge bases}} \\
+\hline
+OTRF Security-Datasets (including APT29) & MIT & Evaluation corpus \\
+MITRE ATT\&CK v19.2 & MITRE terms of use & Technique catalogue and common reference \\
+ThreatFox (abuse.ch) & Free use (\textit{fair use}) & Indicator feed \\
+AnnoCTR & CC BY-SA 4.0 & Training and evaluation of ML-2 \\
+Microsoft Security Blog reports & Microsoft copyright (local copy) & Evaluation of ML-2 on APT29 \\
+AIT Alert Data Set & CC BY 4.0 & Evaluation of the ranking of alerts \\
+Sigma alerts from Uetz et al. & Not declared (local copy) & Exploration of the ranking on Windows \\
+Sigma rules (SigmaHQ) & Detection Rule License 1.1 & Detection rules \\
+OCSF schema & Apache 2.0 & Canonical schema \\
+\hline
+\multicolumn{3}{|l|}{\textit{Components in use}} \\
+\hline
+Docker Engine & Apache 2.0 & Containers \\
+Redpanda & Business Source License 1.1 & Event bus \\
+Apache Flink & Apache 2.0 & Processing and CEP \\
+ClickHouse & Apache 2.0 & Analytical store \\
+pySigma & LGPL 2.1 & Rule translation \\
+scikit-learn & 3-clause BSD & Anomaly detection \\
+MLflow & Apache 2.0 & Experiment tracking \\
+Prometheus & Apache 2.0 & Metrics \\
+Grafana & AGPL 3.0 & Dashboards \\
+Sysmon & Sysinternals (free of charge) & Windows telemetry \\
+Atomic Red Team & MIT & Emulation laboratory \\
+VirtualBox & GPL 3.0 & Emulation laboratory \\
+React, React Flow and three.js & MIT & Web portal \\
+Neo4j Community, GDS and APOC & GPL 3.0 (APOC: Apache 2.0) & Knowledge and attack graph \\
+OpenCTI & Apache 2.0 & Comparison of CTI platforms \\
+PyTorch & 3-clause BSD & Model fine-tuning \\
+Transformers (Hugging Face) & Apache 2.0 & Model fine-tuning \\
+SecureBERT 2.0 and ModernBERT-base & Apache 2.0 & Technique extraction (ML-2) \\
+Dagster & Apache 2.0 & Orchestration \\
+Soufflé & UPL 1.0 & Datalog reasoning \\
+FastAPI & MIT & API \\
+\hline
+
+\end{tabularx}
+\caption{Licences of the components, data and knowledge bases.}
+\label{tab:licencias}
+\end{table}
+
+None of these licences imposes a cost or prevents academic use. The Microsoft reports are not redistributed: only local copies are used
+and brief fragments are quoted. The Sigma alerts published with the article by Uetz et al. \cite{uetz2026}, whose repository declares no
+licence, are not redistributed either. The \textit{copyleft} licences (GPL and AGPL) would only require publishing the source code if a
+modified version of the component were distributed, which does not happen in this work.

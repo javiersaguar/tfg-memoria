@@ -12,6 +12,19 @@ Memoria/*.fdb_latexmk
 Memoria/*.synctex.gz
 Memoria/_minted-*/
 Memoria/main.pdf
+Memoria/en/*.aux
+Memoria/en/*.log
+Memoria/en/*.out
+Memoria/en/*.toc
+Memoria/en/*.lof
+Memoria/en/*.lot
+Memoria/en/*.bbl
+Memoria/en/*.blg
+Memoria/en/*.fls
+Memoria/en/*.fdb_latexmk
+Memoria/en/*.synctex.gz
+Memoria/en/_minted-*/
+Memoria/en/main.pdf
 
 # Sistema
 *:Zone.Identifier

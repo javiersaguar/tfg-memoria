@@ -1,0 +1,304 @@
+\chapter{Results}
+\label{cap:resultados}
+
+Each component was measured when it was built, and those figures are in its section of
+Chapter~\ref{cap:desarrollo}. This chapter evaluates the \textbf{complete} system, with the second version of the
+patterns (v2) frozen: which part of an attack it detects, what each piece contributes compared with a simpler
+alternative and whether it keeps pace with the data. It includes the cases in which it fails. The details and the
+commands to repeat it are in Appendix~\ref{anx:evaluacion}.
+
+\section{Evaluation protocol}
+\label{sec:protocolo}
+
+The protocol was written before measuring the coverage by sub-step, the anomaly detector with independent labels, the
+performance and the test with APT3. The figures for Pillars~A, B and~C were already known, and here they are recomputed
+from the stored data. Each question has a \textbf{baseline} that isolates what is to be demonstrated
+(Table~\ref{tab:lineas-base}).
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|p{4.6cm}|p{4.1cm}|X|}
+\hline
+\textbf{Question} & \textbf{Compared with} & \textbf{Answer} \\
+\hline
+Which steps of an attack leave an alert? & The exercise plan & Between a quarter and 44\,\% of those confirmed \\
+What does grouping into campaigns add? & B1: individual Sigma alerts & Summarises nine alerts into one campaign, but recognises few \\
+What does the anomaly detector add? & B2: rules only & Nothing at the same cost \\
+Does it rank better than severity? & B3: rule severity & Yes on Linux; on APT29, not with few rows \\
+Does learning on the graph help? & B4: most popular techniques & Neighbours do; learned models do not \\
+Does it keep up with real pace? & The captures at their own speed & Yes, with six detectors \\
+\hline
+\end{tabularx}
+\caption{Questions, baselines and summarised answer.}
+\label{tab:lineas-base}
+\end{table}
+
+The datasets are separated according to how they were involved in the design, because that determines how much the figure
+is worth:
+\begin{itemize}
+    \item \textbf{Design and tuning}: the 110 captures of Pillar~A and the two days of APT29. The first was used to design
+    the patterns and the second to tune v2. Their results are retrospective.
+    \item \textbf{Validation}: COMISET, our own laboratory and AIT.
+    \item \textbf{Held-out set}: the two \textbf{APT3} captures from OTRF \cite{otrf}, which had not been used in any tuning.
+    The reference was fixed and published in the repository before running the detector.
+\end{itemize}
+
+Counts are always given. The intervals are 95\,\% and are obtained by resampling whole captures \cite{efron1993}.
+Deterministic computations were repeated twice, and timings, three times.
+
+\section{Which part of the attack is detected}
+\label{sec:res-deteccion}
+
+MITRE describes the APT29 exercise in 140 sub-steps. The fact that a rule carries the correct technique at some point in
+the day does not prove that it has seen the action. More is therefore required: each sub-step is located in the
+\textbf{original records}, without looking at the alerts, and only the alert that fires \textbf{on that same record} is
+counted. This shows at which stage each action is lost (Figure~\ref{fig:embudo}).
+
+\begin{figure}[htbp]
+\centering
+\input{figuras/embudo}
+\caption{From the plan to the campaign, in sub-steps. The technique is compared at parent technique level. ``Confirmed''
+means that the specific action appears in the original records.}
+\label{fig:embudo}
+\end{figure}
+
+\textbf{In APT29, 13 of the 51 confirmed actions raise an alert} (25.5\,\%), and nine of them with the correct technique.
+The greatest loss is not in ingestion, which only loses two, but in the rules: \textbf{36 actions arrive normalised and no
+rule fires on them}. Seven of the loaded rules cite this same exercise; without them the 13 remain. In nine of the 36, the
+evidence is in the PowerShell module log, whose rules are not loaded (Table~\ref{tab:cobertura-attack}).
+
+\textbf{In APT3, the held-out set, 10 of 23 actions} documented with CALDERA raise an alert, \textbf{and 15 of 45} with
+Empire. This is the most independent figure in the work, because nothing was tuned with those data. It does not indicate
+that the system works better than on APT29: they are different attacks, and the reference consists of actions that leave a
+clear trace.
+
+The CALDERA capture also revealed a \textbf{defect in the evaluator}. Of its 36,695 alerts, 99\,\% come from two rules that
+fire on PowerShell records. One of them is written for the application log, but the evaluator only filtered by category and
+applied it to any channel. The fix is measured in Section~\ref{sec:res-v3}.
+
+\section{What correlation adds}
+\label{sec:res-correlacion}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{|l|r|r|l||r|}
+\hline
+ & \multicolumn{3}{c||}{\textbf{The same 110 captures}} & \textbf{All} \\
+\textbf{Measure} & \textbf{v1} & \textbf{v2} & \textbf{Difference [95\,\% CI]} & \textbf{v2} \\
+\hline
+Campaigns with the correct pattern & 36/55 & 43/58 & & 53/69 \\
+\quad Precision & 65.5\,\% & 74.1\,\% & $+8.7$ [3.5, 15.0] & 76.8\,\% \\
+Expected cases detected & 29/66 & 34/66 & $+7.6$ [1.6, 14.7] & 38/70 \\
+Reduction over the evidence & 85.9\,\% & 85.6\,\% & $-0.3$ [$-1.5$, 0.9] & 88.7\,\% \\
+Overall reduction & 12.2\,\% & 7.9\,\% & $-4.3$ [$-11.5$, $-0.3$] & 7.8\,\% \\
+\hline
+\end{tabular}
+\caption{Correlation against baseline B1, Sigma alerts only, whose reduction is zero. Differences in percentage points.}
+\label{tab:res-correlacion}
+\end{table}
+
+\textbf{v2 is more accurate and finds more} (Table~\ref{tab:res-correlacion}), although it was tuned with those same
+captures. Over all the data, its precision is 76.8\,\% [66.1, 86.8]. Of the 16 false campaigns, eleven are real attacks read
+with the wrong pattern and five are noise.
+
+\textbf{The overall reduction worsens}, and the cause is not in the patterns. When the Sigma keywords were fixed, 1,622
+alerts appeared, and 1,605 come from a single rule that no campaign uses: it is the same misdirected rule from CALDERA. On
+normal activity, however, the result is good: \textbf{0.95 alerts per host-hour and no campaign} in 50.6 hours from 15
+hosts.
+
+The main limit is coverage. P2 gets its nine campaigns right, but it only covers 7 of the 31 expected cases. And \textbf{in
+APT3 none of the 68 documented actions reaches a campaign}. Two causes play a part:
+\begin{itemize}
+    \item The three patterns look for credentials, lateral movement and privilege escalation. Much of what raises an alert in
+    APT3 is discovery, which none of them contemplates.
+    \item In CALDERA, one P1 campaign took up 3.3\,MB and exceeded the event bus limit of 1\,MB, so it was not published. When
+    the limit is raised, the campaign appears, but it does not contain the documented actions either.
+\end{itemize}
+
+\section{What the anomaly detector adds}
+\label{sec:res-anomalias}
+
+The AUC of 0.995 in Section~\ref{sec:anomalias} measures \textbf{agreement with Sigma}, because its labels were windows with
+alerts. To know what it adds, other labels are needed: the laboratory manifest and the confirmed actions of APT29. The cost
+must also be equalised. The number of five-minute windows the analyst can review is fixed, namely those that Sigma already
+flags, and the question is whether the combination finds more within that budget. The thresholds are calibrated on COMISET.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Sigma from medium level} & \textbf{Attack, lab} & \textbf{Normal, lab} & \textbf{APT29, day 1} & \textbf{APT29, day 2} \\
+\hline
+B2: Sigma only & 4/4 & 3/65 & 6/6 & 7/7 \\
+Sigma + anomalies & 4/4 & \textbf{58/65} & 6/6 & 7/7 \\
+Sigma + event volume (control) & 4/4 & 3/65 & 6/6 & 7/7 \\
+\hline
+\end{tabular}
+\caption{Flagged windows. The normal ones are legitimate activity without attack.}
+\label{tab:res-anomalias}
+\end{table}
+
+\textbf{The detector finds no additional window and goes from 3 to 58 warnings on normal activity}
+(Table~\ref{tab:res-anomalias}). The threshold does not transfer from one network to another: the median number of events per
+window drops from 2,183 in COMISET to 46 in the laboratory. From high level it gains two windows on the second day, in
+exchange for 56 more warnings. It remains an experimental signal, with no effect on priority, as the design foresaw. Nor does a
+4/4 by window imply that every technique is seen: the injection blocked by Defender has no alert of its own.
+
+\section{What the analyst sees first}
+\label{sec:res-orden}
+
+For campaigns, the score gives an AUC of 0.65 against 0.58 for severity, with an interval of the difference that includes zero
+(Section~\ref{sec:pilarC-evaluacion}). For alerts, variety clearly wins on AIT, which is Linux
+(Section~\ref{sec:pilarC-alertas}). It remained to be checked on Windows: \textbf{how many of the 13 actions with an alert appear
+if only the first rows} of each day are read (Table~\ref{tab:res-orden}).
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{|l|c|c|c|c||c|c|c|c|}
+\hline
+ & \multicolumn{4}{c||}{\textbf{Day 1: 67 rows, 6 actions}} & \multicolumn{4}{c|}{\textbf{Day 2: 74 rows, 7 actions}} \\
+\textbf{Rows read} & 5 & 10 & 20 & 50 & 5 & 10 & 20 & 50 \\
+\hline
+B3: severity & \textbf{0.7} & 1.4 & \textbf{2.9} & 3.0 & \textbf{1.2} & \textbf{2.3} & \textbf{4.0} & \textbf{6.5} \\
+Variety & 0.0 & \textbf{2.0} & 2.0 & \textbf{6.0} & 0.0 & 0.0 & 1.0 & 5.0 \\
+\hline
+\end{tabular}
+\caption{APT29 actions visible depending on the ranking. The decimals are the expected value when breaking ties.}
+\label{tab:res-orden}
+\end{table}
+
+\textbf{Severity wins in six of the eight comparisons}, the opposite of AIT. They are not eight independent tests, and the rows
+without a known action may contain relevant activity, but it is enough not to generalise the Linux result. For short reviews on
+Windows it is better to start with severity, and the portal offers both rankings.
+
+\section{Reasoning and learned models}
+\label{sec:res-modelos}
+
+\begin{itemize}
+    \item \textbf{Attack paths.} The reasoner explains the four campaigns of the first day, with which it was designed, and three
+    of the six of the second. After adjusting the rules with that day it explains all six, but that figure is no longer a
+    validation. One of the first four is misclassified: \textbf{a coherent path does not guarantee that the detection is correct}.
+    \item \textbf{Technique prediction (B4).} The most similar actors outperform popularity (MRR of 0.69 against 0.61). The learned
+    models do not outperform the neighbours (Section~\ref{sec:pilarB}).
+    \item \textbf{Technique extraction from reports.} In cross-validation, the model in use achieves an F1 of 0.52 per sentence and
+    0.70 per report, against 0.25 and 0.48 for the dictionary (Appendix~\ref{anx:ml2}).
+\end{itemize}
+
+\section{Performance}
+\label{sec:res-rendimiento}
+
+Everything runs on a laptop with 24 threads and 43\,GB of memory for Linux. Capacity is measured with the full first day of APT29
+already loaded, and latency, by replaying the two days \textbf{at their original speed}. They are 196,081 and 587,286 records, with
+peaks of more than 8,500 in one second (Table~\ref{tab:res-rendimiento}).
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}[t]{|l|r|}
+\hline
+\textbf{Capacity} & \textbf{Records/s} \\
+\hline
+Publication to the bus & 150,147 \\
+Normalisation & 25,706 \\
+Sigma, one process & 178 \\
+\textbf{Sigma, six processes} & \textbf{836} \\
+Writing events & 25,526 \\
+\hline
+\end{tabular}
+\hspace{0.6cm}
+\begin{tabular}[t]{|l|r|r|r|}
+\hline
+\textbf{From event to alert (s)} & \textbf{p50} & \textbf{p95} & \textbf{p99} \\
+\hline
+Day 1, published & 0.17 & 1.19 & 9.20 \\
+Day 1, queryable & 1.90 & 7.69 & 10.62 \\
+Day 2, published & 0.41 & 11.00 & 14.69 \\
+\textbf{Day 2, queryable} & \textbf{1.94} & \textbf{12.02} & \textbf{15.71} \\
+\hline
+\end{tabular}
+\caption{Capacity by stage and latency up to the alert. Means of three repetitions.}
+\label{tab:res-rendimiento}
+\end{table}
+
+\textbf{The bottleneck is the evaluation of the 2,093 rules}, thirty times slower than normalisation. With six processes it speeds up
+4.7 times and gives the same 742 alerts. The busiest minute brings 1,203 records per second, more than those six processes can
+evaluate, which is why a queue forms: it reaches 18,863 records and always drains, without losses (Figure~\ref{fig:colas}).
+\textbf{Half of the alerts can be queried in under two seconds}, and the slowest took 21. The portal's queries respond in under
+15\,ms at the 99th percentile, except for the general summary, which takes 113\,ms.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=0.72\textwidth]{res-colas.pdf}
+\caption{Records pending evaluation during the three replays of each day at real speed.}
+\label{fig:colas}
+\end{figure}
+
+These figures go \textbf{up to the alert, not up to the campaign}. The second version of the patterns runs in batch: the six Flink
+jobs add up to around 20 seconds of computation for the first day. Nor has it been tested with a heavier load than that of the
+captures.
+
+\section{Correction after the held-out test}
+\label{sec:res-v3}
+
+The failures on APT3 led to an experimental version~3, with four changes: applying each rule only to its own log, requiring P1 to have
+at least two distinct rules, adding a P4 pattern of combined discovery and splitting large campaigns into pages. Since APT3 had already
+been seen, another held-out set was fixed before measuring: thirteen captures from Splunk Attack Data \cite{splunkattack}, with ten
+individual tests and one multi-stage simulation.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|r|c|c|c|c|}
+\hline
+ & & \multicolumn{2}{c|}{\textbf{With exact alert}} & \multicolumn{2}{c|}{\textbf{In a campaign}} \\
+\textbf{Capture} & \textbf{Actions} & \textbf{v2} & \textbf{v3} & \textbf{v2} & \textbf{v3} \\
+\hline
+Splunk, individual tests (held out) & 10 & 9 & 9 & 2 & 5 \\
+Splunk, simulation (held out) & 7 & 4 & 4 & 1 & 3 \\
+APT3 with CALDERA (already seen) & 23 & 10 & 10 & 0 & 5 \\
+APT3 with Empire (already seen) & 45 & 15 & 15 & 0 & 8 \\
+\hline
+\end{tabular}
+\caption{Documented actions captured by each version.}
+\label{tab:res-v3}
+\end{table}
+
+Coverage improves (Table~\ref{tab:res-v3}), but going back to the earlier data reveals the cost. Each change deserves a different
+decision:
+\begin{itemize}
+    \item \textbf{Per-log filter: worth adopting.} In the corpus it removes 1,647 of the 6,927 alerts, all from a single rule, and does
+    not touch any of the 69 campaigns. In the held-out set no action is lost.
+    \item \textbf{Stricter P1: discarded.} It removes eight false campaigns, but also 13 of the 32 correct ones.
+    \item \textbf{P4: discarded in its current form.} It opens no campaign on the 15 normal COMISET hosts, but it opens \textbf{105 in the
+    almost six hours of legitimate activity in the laboratory}, where a script frequently queries the user and the system. It does not
+    distinguish taking an inventory of a host from attacking it.
+    \item \textbf{Pages: they work.} A 3.4\,MB campaign travels in nine parts and is reconstructed identically.
+\end{itemize}
+For this reason \textbf{v2 remains the validated version}, and it is the one shown in the portal.
+
+\section{Discussion}
+\label{sec:discusion}
+
+\textbf{What works best are the explainable parts}: patterns that rarely fail when they fire, paths that can be followed step by step and
+no false campaign on a real network. \textbf{Machine learning only helps where it works with text}, when extracting techniques from
+reports. For anomalies and on the graph, a simple alternative matches or outperforms the model.
+
+\textbf{What is most lacking is coverage.} The system reasons over what Sigma hands it, and Sigma does not see between half and three
+quarters of the confirmed actions. Neither correlation nor prioritisation can recover what was never an alert. And since the patterns
+cover three behaviours, a different attack may leave alerts without becoming a campaign, as in APT3.
+
+Five caveats affect how the figures should be read:
+\begin{itemize}
+    \item \textbf{The labels were assigned by a single person}, the author. A blind review of 117 cases has been prepared but not yet
+    carried out. With the three doubtful labels counted against it, precision would be 52/69.
+    \item \textbf{Almost everything is laboratory Windows}, with attacks concentrated in minutes.
+    \item \textbf{It is a self-assessment.} The exercises are from MITRE, but neither the reference nor the result is certified.
+    \item \textbf{The authors of the public rules may know these exercises}, which would favour the system.
+    \item \textbf{There is no comparison with a commercial product or with another open SIEM}, and the time saved for an analyst has not
+    been measured.
+\end{itemize}

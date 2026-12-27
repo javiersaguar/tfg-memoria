@@ -1,0 +1,97 @@
+\chapter{Ranking of the alerts}
+\label{anx:orden}
+
+This appendix expands Section~\ref{sec:pilarC-alertas}. The code was written from scratch from the description in the article
+\cite{uetz2026}, and before measuring it was verified that it reproduces its figures: the six for AIT with a maximum difference of
+0.005 and the nine for Windows with one of 0.006.
+
+\section{Seven AIT scenarios}
+
+What decides is the label the authors publish for each alert, and not the schedule of the attack, which would count as malicious any
+normal alert from those hours. The eighth scenario does not decide, because it is the one used by the article. \textbf{Accumulation} is
+the other published signal that was compared: how many alerts of the host there are less than 30 seconds away. The protocol only allowed
+testing it if variety was adopted first.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|r|r|c|c|c|}
+\hline
+\textbf{Scenario} & \textbf{Alerts} & \textbf{Attack} & \textbf{Severity} & \textbf{Variety} & \textbf{Accumulation} \\
+\hline
+\texttt{fox} & 440,355 & 410,608 & 0.63 & 0.94 & 0.95 \\
+\texttt{harrison} & 448,959 & 415,409 & 0.48 & 0.87 & 0.79 \\
+\texttt{santos} & 38,289 & 7,739 & 0.63 & 0.78 & 0.79 \\
+\texttt{shaw} & 35,139 & 5,198 & 0.58 & 0.93 & 0.90 \\
+\texttt{wardbeck} & 39,184 & 5,222 & 0.76 & 0.99 & 0.92 \\
+\texttt{wheeler} & 466,636 & 419,295 & 0.51 & 0.95 & 0.81 \\
+\texttt{wilson} & 495,227 & 426,914 & 0.67 & 0.99 & 0.91 \\
+\hline
+\textbf{Mean} & & & \textbf{0.61} & \textbf{0.92} & \textbf{0.87} \\
+\hline
+\end{tabular}
+\caption{AUC by alert with all rules given the same weight, on the host alerts of each scenario.}
+\label{tab:orden-ait}
+\end{table}
+
+Other checks, which do not decide:
+\begin{itemize}
+    \item \textbf{Only on the attacked host}, variety also wins in all seven: 0.89 against 0.69 on average, although each has between 9 and
+    172 normal alerts.
+    \item \textbf{Without any one rule}, the advantage holds; the smallest is 0.09, in \texttt{santos}.
+    \item \textbf{The three signals together}, with the published weights, give 0.87: less than variety alone.
+    \item \textbf{Without the scans}, between 9 and 13 attack alerts remain per scenario, from the privilege escalation. Variety gives 0.87;
+    accumulation, 0.56, and severity, 0.25. This is a later analysis.
+\end{itemize}
+
+\section{Rows}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|l|X|}
+\hline
+\textbf{Element} & \textbf{Definition} \\
+\hline
+Row & Alerts of the same rule on the same host, without gaps of more than one hour \\
+Variety & The highest among its alerts \\
+Attack & If at least one of its alerts is \\
+\hline
+\end{tabularx}
+\caption{Definition of a row. Two alerts separated by more than one hour share nothing of what variety looks at.}
+\end{table}
+
+The idea was tested with the same AIT scenarios that had shown the failure, so its figures are exploratory. On average, 280,541 alerts become
+218 rows, and the 47,183 of the \texttt{harrison} exfiltration become two, one of them among the first of its list. Two variants were discarded:
+\begin{itemize}
+    \item \textbf{Keeping the best position of the two signals.} On AIT, with the host and network alerts together, it rises from 0.95 to 0.98, but
+    on the laboratory's virtual machine it falls from 1.00 to 0.80.
+    \item \textbf{Rounding variety and breaking ties by severity.} On AIT it falls from 0.97 to 0.90.
+\end{itemize}
+
+\section{DEDALE: a stopped test}
+
+The protocol required six cases, because with fewer the Wilcoxon test cannot go below 0.05. The attack calendar led to expect 14, but most of its days
+are of a program that only waits for orders and does not make any rule fire. There were three, with 43, 7 and 1 attack alerts. The minimum was not
+lowered. The data in Table~\ref{tab:orden-dedale} are from a single campaign and do not validate any ranking.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|r|r|}
+\hline
+\textbf{Measure, by rows} & \textbf{Severity} & \textbf{Variety} \\
+\hline
+AUC with all rows & 0.63 & 0.95 \\
+Attack alerts in the top 10\,\%, of 51 & 7.7 & 50 \\
+Position of the first attack, first day (66 rows) & 13.4 & 1 \\
+Position of the first attack, second day (73 rows) & 1 & 1 \\
+Position of the first attack, third day (61 rows) & 31 & 31 \\
+\hline
+\end{tabular}
+\caption{Exploration on DEDALE: 1,819 alerts in 1,373 rows. Ties are resolved with their expected value.}
+\label{tab:orden-dedale}
+\end{table}
+
+Grouping does not hide any of the 51 alerts in a mostly normal row. Neither of the two rankings sees the attack of the third day: an SSH tunnel that leaves a
+single alert, of medium level and with nothing around it. Of the 16 rules that fire, 15 are also in the platform.

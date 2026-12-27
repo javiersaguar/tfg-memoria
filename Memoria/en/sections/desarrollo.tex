@@ -1,0 +1,661 @@
+\chapter{Development}
+\label{cap:desarrollo}
+
+This chapter describes the requirements analysis, the proposed architecture, the design decisions adopted and the
+implementation of the system. The presentation follows the same incremental order in which development was carried
+out, so that each section builds on the capabilities constructed in the previous one.
+
+\section{Requirements analysis}
+
+\subsection{Functional requirements}
+
+\begin{description}
+    \item[FR1] The system must ingest operating system and network telemetry from heterogeneous sources, over a
+    continuous data stream.
+    \item[FR2] The system must normalise the ingested events to a common canonical schema, preserving any source
+    information that has no counterpart in the model.
+    \item[FR3] The system must detect individual adversary techniques on the normalised stream, labelling each
+    detection with the corresponding MITRE ATT\&CK technique.
+    \item[FR4] The system must detect multi-stage attack sequences, that is, patterns formed by several detections
+    related in time.
+    \item[FR5] The system must maintain a graph that integrates assets, topology, vulnerabilities and threat
+    intelligence.
+    \item[FR6] The system must derive feasible attack paths towards critical assets by logical reasoning over that
+    graph.
+    \item[FR7] The system must assign each incident a risk score accompanied by a breakdown of the factors that
+    determine it.
+    \item[FR8] The system must allow analytical querying of the stored events for investigation and evaluation
+    purposes.
+    \item[FR9] The system must maintain the traceability of each event with respect to its origin, so that results can
+    be checked against the ground truth during evaluation.
+\end{description}
+
+\subsection{Non-functional requirements}
+
+\begin{description}
+    \item[NFR1] \textbf{Reproducibility}: it must be possible to deploy the complete system from scratch on a
+    workstation, without manual configuration.
+    \item[NFR2] \textbf{Temporal correctness}: processing must rely on the actual time at which events occur, not on
+    the time at which they are processed.
+    \item[NFR3] \textbf{No silent loss}: any event that cannot be processed must be diverted to a queue of rejects with
+    the reason for the failure, never discarded.
+    \item[NFR4] \textbf{Observability}: it must be possible to measure the state and performance of each component of
+    the system in real time.
+    \item[NFR5] \textbf{Resource containment}: the system must operate within the limits of a workstation, without
+    requiring dedicated infrastructure.
+    \item[NFR6] \textbf{Traceability of decisions}: the outputs of the system must be explainable, avoiding scores whose
+    rationale cannot be inspected.
+\end{description}
+
+\subsection{Constraints}
+
+The project relies exclusively on open source or free-to-use tools and on data that are public or generated in our own
+laboratory. Attack techniques are only executed in an isolated virtual machine, never on production systems. Computing
+resources are limited to a workstation, which rules out by design any approach that requires training large models.
+
+\section{Architecture overview}
+
+The architecture is organised into \textbf{two data planes} that converge in a \textbf{correlation and decision layer}
+(Figure~\ref{fig:arquitectura}).
+
+The \textbf{telemetry plane} covers the path from the sensors to the detections: raw events are published to an event
+bus, normalised to a canonical schema, evaluated against detection rules and correlated in search of multi-stage
+sequences. The \textbf{intelligence plane} builds in parallel a knowledge graph from CTI sources and the MITRE ATT\&CK
+base. The correlation layer crosses both: it enriches the detections with the context of the graph, reasons over the
+resulting attack paths and issues the final prioritisation.
+
+On that structure rest the three pillars that constitute the contribution of this work:
+
+\begin{description}
+    \item[Pillar A --- Multi-stage detection] Recognition of \textit{kill chain} sequences through complex event
+    processing, instead of isolated alerts.
+    \item[Pillar B --- Reasoned attack graph] Derivation of feasible attack paths towards critical assets through logical
+    reasoning, with traceability of each step.
+    \item[Pillar C --- Explainable prioritisation] Assignment to each incident of a score broken down into interpretable
+    factors, accompanied by a readable justification.
+\end{description}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  caja/.style={draw=black!70,fill=black!6,rounded corners=2pt,minimum height=10mm,text width=19mm,align=center,font=\scriptsize,inner sep=2pt},
+  hecho/.style={caja,fill=black!14},
+  topic/.style={font=\tiny\ttfamily},
+  flecha/.style={-{Stealth[length=1.8mm]},thick},
+  node distance=6mm and 6mm]
+  \node[hecho] (datos) {Sources\\(Sysmon, Security, PowerShell)};
+  \node[hecho,right=of datos] (norm) {OCSF\\normalisation};
+  \node[hecho,right=of norm] (sigma) {Sigma rules\\and anomalies};
+  \node[hecho,right=of sigma] (cep) {CEP on Flink\\(Pillar A)};
+  \node[hecho,below=9mm of norm] (ch) {Analytical store\\(ClickHouse)};
+  \node[hecho,below=9mm of cep] (grafo) {Attack graph\\and Datalog (Pillar B)};
+  \node[hecho,left=of grafo] (cti) {Intelligence\\(ATT\&CK, STIX)};
+  \node[hecho,below=9mm of grafo] (prio) {Explainable\\prioritisation (Pillar C)};
+  \node[hecho,left=of prio] (api) {API and portal};
+  \draw[flecha] (datos) -- node[above,topic]{raw} (norm);
+  \draw[flecha] (norm) -- node[above,topic]{norm} (sigma);
+  \draw[flecha] (sigma) -- node[above,topic]{det} (cep);
+  \draw[flecha] (norm) -- (ch);
+  \draw[flecha] (cep) -- node[right,topic]{campaigns} (grafo);
+  \draw[flecha] (cti) -- (grafo);
+  \draw[flecha] (grafo) -- (prio);
+  \draw[flecha] (prio) -- node[above,topic]{enr} (api);
+  \begin{scope}[on background layer]
+    \node[draw=black!40,dotted,rounded corners,fit=(datos)(norm)(sigma)(cep),inner sep=2mm,label={[font=\scriptsize]above:Telemetry plane}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{System architecture. The stages communicate through event bus \textit{topics}.}
+\label{fig:arquitectura}
+\end{figure}
+
+\subsection{Data stream contract}
+
+Communication between stages takes place through the \textit{topics} of an event bus, with a naming convention that
+reflects how processed the data are: the \texttt{raw} prefix designates raw telemetry, \texttt{norm} events that are
+already normalised, \texttt{det} detections and \texttt{enr} enriched incidents. The rejects from each stage are diverted
+to a \textit{topic} with the \texttt{dlq} prefix.
+
+Table~\ref{tab:topics} sets out the established contract.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|l|l|}
+\hline
+\textbf{Topic} & \textbf{Part.} & \textbf{Key} & \textbf{Content} \\
+\hline
+\texttt{raw.host.windows} & 3 & \textit{hostname} & Raw system telemetry \\
+\texttt{raw.net.zeek} & 3 & Source IP & Raw network telemetry \\
+\texttt{norm.events} & 6 & \textit{hostname} & Events normalised to OCSF \\
+\texttt{det.alerts} & 3 & \textit{hostname} & Detections by individual rules \\
+\texttt{det.campaigns} & 3 & \textit{hostname} & Multi-stage sequences detected \\
+\texttt{enr.incidents} & 3 & Incident \textit{id} & Prioritised incidents \\
+\texttt{dlq.*} & 1 & --- & Rejects, with the reason for the failure \\
+\hline
+\end{tabular}
+\caption{Contract of the system's \textit{topics}.}
+\label{tab:topics}
+\end{table}
+
+The choice of \textbf{host name as the partitioning key} responds to a specific functional requirement: guaranteeing that
+all the events of one machine are processed in order. Sequence detection makes no sense if the events that compose it can
+arrive out of order, so this apparently minor decision determines the feasibility of Pillar~A. As documented in
+Appendix~\ref{sec:incidencia_watermark}, it also has a non-obvious consequence for temporal processing.
+
+\section{Design decisions}
+
+This section gathers the relevant architectural decisions together with their justification and the alternatives discarded.
+They are documented explicitly because they constitute, to a large extent, the technical content of the work: in an
+integration project such as this one, the value lies as much in the pieces chosen as in the reasons for choosing them.
+
+\subsection{Graph representation: property graph versus RDF}
+
+The initial approach was to represent the knowledge graph in RDF and query it with SPARQL, following the tradition of the
+semantic web. This option was \textbf{discarded} in favour of a property graph queried with Cypher, for three reasons.
+First, the property graph is the predominant model in attack path analysis tools in offensive security, which makes it
+easier to compare with the state of practice. Second, the availability of graph analytics libraries (centrality, shortest
+paths, community detection) for this model is considerably greater. And third, the inference capability that an OWL ontology
+would provide is covered, and surpassed for this domain, by the Datalog reasoner described below, which is moreover specific
+to security.
+
+\subsection{Reasoning: Datalog versus ontological rules}
+
+For the derivation of attack paths a Datalog engine is adopted, following the MulVAL approach \cite{mulval}, instead of
+inference rules over an ontology. The reason is that Datalog applied to network security analysis is a canonical and
+consolidated approach that naturally provides the traceability demanded by requirement NFR6: each derived conclusion can be
+justified by indicating the rule applied and the facts that support it.
+
+\subsection{Processing engine: Flink versus micro-batches}
+
+Apache Flink is adopted as the processing engine instead of a solution based on micro-batches. The reason is that Pillar~A
+requires stateful processing over event time and precise time windows, capabilities that are at the core of Flink's model. A
+micro-batch architecture would force that behaviour to be emulated with considerable added complexity and weaker guarantees.
+
+Within Flink there were in turn two ways of expressing sequence patterns: the FlinkCEP \textit{Pattern API}, available only
+from Java, and the SQL construct \texttt{MATCH\_RECOGNIZE}, also accessible from Python. Given that the rest of the system is
+developed in Python and that the second option is an SQL standard that is fully expressive for the type of patterns required,
+the latter was chosen. The decision was validated experimentally before committing to it, as described in
+Section~\ref{sec:validacion_cep}.
+
+\subsection{Infrastructure components}
+
+The remaining components were selected according to criteria of operational efficiency on a workstation:
+
+\begin{itemize}
+    \item \textbf{Event bus}: Redpanda is used. It is compatible with the Kafka API but implemented as a single binary with no
+    dependency on the JVM or on an external coordination service, which significantly reduces resource consumption and
+    operational complexity.
+    \item \textbf{Analytical store}: ClickHouse, a column-oriented analytical database, is used for its performance in
+    aggregation and filtering queries over large volumes of events, which is the characteristic access pattern of incident
+    investigation.
+    \item \textbf{Containers versus virtual machines}: all services are deployed as containers on a single host. Dedicating a
+    full virtual machine to each service would have multiplied memory consumption by the guest operating system without
+    providing additional isolation relevant to this use case.
+\end{itemize}
+
+\subsection{Role of machine learning}
+
+Machine learning is incorporated \textbf{only where it provides capabilities that the symbolic approach does not cover}. This
+criterion expressly rules out models that would duplicate functions already solved: a classifier that replicated the behaviour
+of a detection rule would add opacity without gaining coverage.
+
+Under that principle, four points of application are identified:
+
+\begin{enumerate}
+    \item \textbf{Anomaly detection} on the normalised stream, which complements the rules by flagging unusual behaviour with no
+    associated rule.
+    \item \textbf{Technique extraction} from threat reports in natural language, a task that cannot be tackled with rules.
+    \item \textbf{Learning on the attack graph}, to suggest progression paths not explicitly contemplated by the interaction
+    rules.
+    \item \textbf{Fitting the scoring model} from data, instead of manually fixed weights. With ten complete campaigns there were
+    not enough data to learn them, and they were left equal (Section~\ref{sec:pilarC}).
+\end{enumerate}
+
+The operational constraint is that training must be feasible on the workstation described, which bounds the size of the models
+used but does not prevent fine-tuning domain models or training classical and graph models.
+
+In all cases explainability is preserved through the principle set out in Section~\ref{sec:ml}: the statistical component
+proposes and the symbolic one verifies. No output of the system is presented to the analyst without a justification that can be
+inspected.
+
+\section{Development environment}
+
+Development takes place on a workstation (16 cores, 64~GB of memory and a dedicated GPU) with WSL2, which limits the subsystem to
+44~GB and 24 threads. Services are orchestrated with Docker Compose in \textbf{phase-based profiles}, so that only what is needed
+for the current task is started (NFR5). The profiles and the incidents of the environment are gathered in
+Appendix~\ref{anx:entorno}.
+
+\section{Data ingestion}
+
+\subsection{Selection of the datasets}
+
+Validation requires telemetry from real attacks with \textbf{ground truth}, that is, with explicit labelling of the techniques
+present. For this purpose the open OTRF datasets \cite{otrf} are used. They gather laboratory captures of adversary techniques
+with two especially valuable properties: each dataset is mapped to the corresponding MITRE ATT\&CK techniques, and the captures
+include not only the events of the attack but also the concurrent benign activity, which allows false positives to be evaluated on
+realistic data.
+
+The repository organises the datasets into two families. The \textbf{atomic} ones correspond to a single isolated technique and are
+suitable for validating components; the \textbf{compound} ones record complete multi-stage attack chains, and constitute the
+evaluation material for Pillar~A.
+
+\begin{sloppypar}
+For initial development, the atomic dataset corresponding to dumping the memory of the LSASS process with the \texttt{comsvcs.dll}
+library was selected, identified as \texttt{SDWIN-201018195009} and labelled with technique \texttt{T1003.001} of tactic
+\texttt{TA0006}. The reason for this choice is that, despite being a small dataset (184~events), it contains a representative chain
+of actions and two independent audit sources that record the same behaviour, which makes it possible to validate cross-correlation.
+\end{sloppypar}
+
+\subsection{Telemetry replay}
+
+Ingestion is implemented by a replay component that reads the datasets (stored in JSON Lines format, one event per line) and
+publishes them to the event bus. Its design incorporates four relevant decisions:
+
+\begin{enumerate}
+    \item \textbf{Partitioning key by host}, in accordance with the contract in Table~\ref{tab:topics}, to guarantee order per
+    machine.
+    \item \textbf{Preservation of the original event time}: the timestamp of the event is propagated as the timestamp of the message
+    in the bus, which allows later stages to operate on event time and not on processing time (NFR2).
+    \item \textbf{Traceability through headers}: each message includes the identifier of the source dataset, which satisfies
+    requirement FR9 and will allow detections to be checked against the ground truth during evaluation.
+    \item \textbf{Replay speed control}: the component can replay at maximum speed, useful for testing, or respecting the original
+    pace of the capture, useful for realistic demonstrations of real-time behaviour.
+\end{enumerate}
+
+The replay of the selected dataset was completed with all 184~events published without losses, at an approximate throughput of
+3,300~events per second.
+
+\section{Normalisation to OCSF}
+
+\subsection{Subset of the schema}
+
+Of the OCSF classes, the twelve present in the data are adopted: file, module, scheduled task, process, audit log and script
+activity; account change, authentication, privileged session and group classes; and network and DNS activity. Windows registry
+events, which have no class of their own in the base schema, are assigned to the closest one and keep all their detail in
+\texttt{unmapped} (full table in Appendix~\ref{anx:implementacion}).
+
+\subsection{Architecture of the mappers}
+
+Normalisation is structured in three levels. A common module builds the OCSF skeleton shared by all events: class and activity
+identifiers, timestamp, metadata, source device and the two extension fields of our own described below. On that skeleton, a set of
+\textbf{specific mappers}, one per source family and event type, adds the particular fields of each class. Finally, a
+\textbf{dispatcher} routes each incoming event to its corresponding mapper according to the pair formed by the source channel and the
+event identifier.
+
+When the dispatcher does not find a mapper for an event, it raises a specific exception that the processing stage translates into
+diverting the event to the queue of rejects, together with the reason. This mechanism implements requirement NFR3: there is no silent
+discarding.
+
+\subsection{Our own extensions to the schema}
+
+The model incorporates two extensions to the standard schema:
+
+\begin{itemize}
+    \item The \texttt{unmapped} field, provided for by OCSF itself, keeps all the source information with no counterpart in the
+    canonical model.
+    \item An extension block of our own holds the \textbf{traceability} (dataset identifier, source channel and event type) and a set of
+    \textbf{precomputed detection signals}.
+\end{itemize}
+
+The second extension deserves justification, since it is a design decision with important consequences downstream. During mapping, the
+system evaluates a set of conditions characteristic of adversary behaviour and materialises them as boolean fields: access to the
+process that holds the credentials, access with permissions compatible with reading memory, loading of libraries associated with process
+dumping, writing of dump files, clearing of the audit log or remote logon.
+
+The benefit of precomputing these signals during normalisation is twofold. On the one hand, it avoids each detection rule having to
+reinterpret the source fields, considerably simplifying how it is expressed. On the other, and more importantly, it is the \textbf{seed of
+the explainability} pursued in Pillar~C: when the system prioritises an incident, it will be able to indicate exactly which specific
+signals contributed to it.
+
+\subsection{Coverage results}
+
+Normalisation coverage, the proportion of events that find a mapper, was adopted as the progress metric for this phase.
+Table~\ref{tab:cobertura} shows its evolution on the reference dataset as mappers were added.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Iteration} & \textbf{Normalised} & \textbf{Rejected} & \textbf{Coverage} \\
+\hline
+Initial mappers (Sysmon 1/3/5/10/11) & 74 & 110 & 40.2\,\% \\
++ Modules and registry (Sysmon 7/12/13/14) & 148 & 36 & 80.4\,\% \\
++ Security channel (11 event types) & 184 & 0 & 100.0\,\% \\
+\hline
+\end{tabular}
+\caption{Evolution of normalisation coverage on the \texttt{SDWIN-201018195009} dataset (184 events).}
+\label{tab:cobertura}
+\end{table}
+
+The process illustrates a desirable property of the design: the metric itself indicates what to build next, since rejects are grouped by
+the pair (channel, event type) that causes them. The final result is 12~distinct OCSF event types generated from a single dataset.
+
+The equivalence between the batch flow and the \textit{streaming} flow was verified by running the same logic in both modes and comparing
+the results, which matched exactly.
+
+\subsection{Cross-correlation between sources}
+
+A relevant result of this phase is the independent confirmation of the adversary behaviour by two different audit subsystems. Access to the
+LSASS process is recorded simultaneously by Sysmon's extended telemetry and by native Windows auditing through the object handle
+manipulation events.
+
+That two independent mechanisms record the same fact has direct operational value: it is corroborated evidence against a possible false
+positive, and it offers resilience if the adversary disables one of the sources.
+
+In addition, the call trace preserved in the \texttt{unmapped} field keeps the complete sequence of libraries involved in the dump
+operation, which is the forensic evidence confirming the specific technique used.
+
+\subsection{Temporal correlation between sources}
+
+When several sources are correlated, \textbf{homogeneity of the time criterion prevails over the nominal precision of each one}.
+Prioritising the apparently more precise field of one source caused an offset of sixteen hours that reordered the attack chain without
+producing any error (Appendix~\ref{sec:incidencia_temporal}). Once corrected, the two sources interleave with millisecond resolution.
+
+\section{Analytical persistence}
+
+Storing the normalised events pursues two objectives: supporting interactive investigation of the data and providing the substrate for the
+quantitative evaluation of the system.
+
+The schema is \textbf{hybrid}: fields that are often filtered and aggregated are columns with their own type, and the full OCSF event is kept
+in another column. The sorting key is (host, time), the access pattern of incident investigation, and the signals precomputed during
+normalisation are boolean columns (details in Appendix~\ref{anx:implementacion}).
+
+\subsection{Investigation queries}
+
+Materialising the signals as columns makes it possible to reconstruct the complete attack chain with a single declarative query that projects
+each event onto the corresponding stage and orders them in time. The result on the reference dataset recovers the expected sequence:
+preparation by loading dump libraries, access to the credential process confirmed by both audit sources, writing of the dump to disk and
+clearing of the audit log.
+
+It should be noted that this reconstruction is obtained \textbf{before applying any detection rule}, solely from the signals computed during
+normalisation, which validates the approach adopted in that phase.
+
+\section{Observability}
+
+The instrumentation of the system responds to requirement NFR4 and has two purposes: verifying during development that each component behaves
+as expected, and providing during evaluation the performance measurements reported in Chapter~\ref{cap:resultados}.
+
+The event bus, the processing engine and the analytical store were instrumented, and three dashboards were provisioned
+\textbf{declaratively} (NFR1): \textit{pipeline} health, a security panel for the analyst, and data coverage and quality
+(Appendix~\ref{anx:observabilidad}).
+
+\section{Experimental validation of the sequence detection approach}
+\label{sec:validacion_cep}
+
+Before committing the development of Pillar~A to the selected technology, a specific experimental validation was carried out on real data. The
+aim was to confirm that the chosen SQL construct could indeed detect sequences on the stream coming from the event bus, respecting the original
+event time.
+
+The test consisted of defining a minimal pattern of two consecutive events partitioned by host, on the telemetry already ingested.
+
+The first attempt produced no match, and no error either. The cause was an interaction between two independent decisions: with the host as the
+partitioning key and a single host in the data, the empty partitions never emit a watermark and \textbf{event time does not advance}. It is
+solved by declaring an idle time after which a source without data stops blocking the computation
+(Appendix~\ref{sec:incidencia_watermark}). Once this was solved, the pattern issued the expected matches and the technology was validated.
+
+
+\section{Rule-based detection}
+\label{sec:deteccion-reglas}
+
+On the stream of normalised events the first detection layer is built, responsible for identifying individual adversary techniques. It relies on
+the public catalogue of Sigma rules described in Section~\ref{sec:sigma}, which makes it possible to take advantage of the community's work
+instead of writing rules of our own.
+
+\subsection{Translation of the rules to the canonical schema}
+
+The integration presents a non-obvious obstacle: the rules in the public repository are written against the \textbf{native} field names of Windows
+and Sysmon, whereas the system operates on events already normalised to OCSF. Applying them directly is impossible, since the fields they reference
+do not exist in the canonical model.
+
+The pySigma library \cite{pysigma} foresees this scenario through the concept of a \textit{processing pipeline}: a declarative specification that
+transforms the rules to adapt them to a specific data model. There is an official implementation for OCSF, which was taken as the starting point.
+
+Its analysis revealed, however, \textbf{three deviations} from the semantics of the standard that made it inapplicable to the model of this work:
+
+\begin{enumerate}
+    \item In \textit{process access} events, the source process is mapped to the field corresponding to the \textbf{parent process}. The mapping is
+    incorrect: in this type of event the source process did not spawn the target, but performs an action on it. OCSF defines the concept of
+    \textit{actor} for this, which is the appropriate mapping.
+    \item \textit{Module load} events are classified as process activity with a generic activity, when the schema defines a specific class for them
+    (\textit{Module Activity}).
+    \item Process accesses are labelled with the generic activity ``other'' instead of the one corresponding to opening a handle.
+\end{enumerate}
+
+The first deviation produces incorrect detections; the last two prevent the rules from even being evaluated, since the condition on the event type
+identifier is never satisfied.
+
+It was decided to \textbf{implement a pipeline of our own} instead of extending the official one. The reason is technical: the conditions that
+pipelines add to the rules accumulate conjunctively, so a correction layered on top would have required two different values of the same field
+simultaneously, removing any possibility of a match.
+
+The resulting pipeline covers nine source categories and establishes the mapping between the native fields and the project's OCSF model, directing
+those with no equivalent in the schema to the block of unmapped fields. Its development is, in practice, the implementation of a Sigma
+\textit{backend} specific to this system.
+
+\subsection{Rule evaluation}
+
+Two ways of applying the rules were considered. The first consists of \textbf{generating queries} in the language of the analytical store and running
+them periodically; it is direct, but it necessarily operates in deferred mode. The second consists of \textbf{evaluating the structure of the rule
+directly against each event} in memory, without an intermediate language, which allows operation in real time.
+
+Both were implemented: the first as cross-validation and the second as the operational component of the system.
+
+The evaluator implements the five Sigma modifiers that cover 97.9\,\% of the uses in the public repository, together with the composition of
+conditions. Unsupported constructs are detected and the rule is skipped, instead of being evaluated incorrectly. Two optimisations (precompiling the
+condition tree and routing each rule by its event type) reduce the time on the reference dataset from 108.6\,s to 1.49\,s, 73 times less, with the
+\textbf{same detections}. The details are in Appendix~\ref{anx:evaluador-sigma}.
+
+\subsection{Alert schema}
+
+Each match produces an alert that includes the identification of the rule, its severity level, the associated ATT\&CK techniques and tactics, the
+device and user involved, the reference to the source event and the traceability to the dataset.
+
+The decisive field is \texttt{matched\_fields}, which records \textbf{which specific conditions triggered the detection} with their values. It is the
+basis of the explainability demanded by requirement NFR6: the alert does not merely state that something is suspicious, but provides the evidence. By
+way of illustration, on the reference dataset the system recovers the full command line used by the adversary, which matches literally the one
+documented in the dataset's metadata.
+
+\subsection{Classification of the ATT\&CK labels}
+
+While working with the results it was found that the labels in the rule repository are not homogeneous: under the same prefix coexist identifiers of
+\textbf{techniques}, of \textbf{software}, of \textbf{actor groups} and names of \textbf{tactics}, including some that do not belong to the standard
+and were coined by the community itself. An integration that assumes uniformity misclassifies these labels, contaminating the ATT\&CK mapping.
+
+The system separates them into distinct categories, validating tactic names against the official list, and keeps the unrecognised ones in a separate
+field instead of discarding them.
+
+\subsection{Results}
+
+\subsubsection{Reference dataset}
+
+On the atomic credential theft dataset, the system produces \textbf{ten alerts and no false positive}, from five independent rules belonging to three
+different source categories. All of them agree in pointing to the technique documented in the dataset's metadata, which confirms that the mapping is
+correct.
+
+It is relevant that the five rules detect the same attack in different ways: some through access to the memory of the credential process, others through
+the command line used, and others through the dump file written to disk. This redundancy between independent sources is corroborated evidence against a
+possible false positive.
+
+\subsubsection{Multi-stage scenario}
+
+On the full campaign emulation scenario, the system processes 195,197 normalised events and produces \textbf{741 alerts} (0.38\,\% of the events), with
+no rejects. The alerts involve \textbf{four} distinct \textbf{hosts} and cover \textbf{33 techniques} of ATT\&CK, including credential theft,
+persistence, execution through services and exfiltration.
+
+The distribution over time is revealing: approximately 75\,\% of the alerts are concentrated in 20\,\% of the interval analysed, which corresponds to the
+window in which the bulk of the campaign is executed.
+
+\subsubsection{Alert fatigue: empirical evidence}
+
+The analysis of the alerts produced illustrates with our own data the problem that motivates this work. A single rule generates 292 alerts, 39\,\% of the
+total. Inspecting them reveals that they all come from \textbf{a single action of the adversary}: the deployment of a set of administrative tools through
+a command interpreter, which generated one alert for each of the extracted files. All are from the same host, and 286 fired in under nine seconds.
+
+The detection is \textbf{correct}: the observed behaviour is indeed suspicious. What is inadequate is the granularity. An analyst does not need 292
+warnings, but one reporting that a set of tools was deployed on a given host.
+
+This specific case quantifies the problem: one action of the adversary consumes 292 units of the analyst's attention. It is also the clearest use case for
+the correlation described in the following section.
+
+\subsubsection{Potential for alert reduction}
+
+As a reference prior to implementing multi-stage correlation, the effect of an elementary grouping by rule, host and ten-minute time window was estimated.
+The result reduces the 741 alerts to \textbf{87 groups}, an \textbf{88.3\,\%} reduction, with a largest group of 292 elements.
+
+A trivial heuristic already compresses a lot, but it does not say which groups are an attack. That is why Pillar~A does not pursue a higher percentage, but
+joining alerts from different rules that form the same chain (Section~\ref{sec:pilarA-evaluacion}).
+
+\subsubsection{ATT\&CK coverage}
+
+The coverage matrix was generated in the ATT\&CK Navigator format \cite{navigator}, with two layers: \textit{potential} coverage, techniques for which at
+least one rule is loaded, and \textit{observed} coverage, techniques actually detected on the processed datasets (Table~\ref{tab:cobertura-attack}).
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|}
+\hline
+\textbf{Indicator} & \textbf{Value} \\
+\hline
+Rules loaded & 2,093 \\
+Rules without an ATT\&CK label & 224 (10.7\,\%) \\
+Techniques with potential coverage & 292 \\
+\quad of which sub-techniques & 173 \\
+Techniques observed in the data & 34 \\
+Activation rate & 11.6\,\% \\
+\hline
+\end{tabular}
+\caption{ATT\&CK coverage of the system.}
+\label{tab:cobertura-attack}
+\end{table}
+
+Having rules for a technique does not mean detecting it. Some of the 258 techniques that did not activate do not appear in the processed scenarios, which
+motivated our own emulation laboratory. But others do occur and are missed: the evaluation located 36 APT29 actions that arrive normalised without any rule
+firing (Section~\ref{sec:res-deteccion}). One cause is known: the repository has another 208 rules for the PowerShell logs that the detector does not load,
+because their fields have yet to be translated to OCSF. They would add eight techniques to the table.
+
+\subsubsection{Performance}
+
+The first version processed 78 events per second with 2,093 rules at once. The current one reaches 178 with one process and 836 with six
+(Section~\ref{sec:res-rendimiento}). The consumer is part of a Kafka group without fixed partition assignment, so adding instances is enough.
+
+\section{Anomaly detection}
+\label{sec:anomalias}
+
+The rules described in the previous section detect \textbf{documented} behaviour. To complement them, an anomaly detector is incorporated, whose task is to
+flag unusual activity even if no rule describes it.
+
+\subsection{Role within the system}
+
+A relevant design decision is that the anomaly \textbf{does not raise an alert on its own}. The reason is its high false positive rate: issuing a warning for
+each statistical deviation would aggravate precisely the problem that the work aims to solve. Its output is instead used to raise the confidence of a sequence
+that has already been detected and to mark activity that deserves review in the absence of an applicable rule.
+
+\subsection{Aggregation level and features}
+
+The model operates on \textbf{activity windows per host} instead of on individual events, because they better match the multi-stage nature of the problem: an
+attack manifests as a pattern of activity, not as an isolated event.
+
+42 features are defined, deliberately separated into two families:
+
+\begin{itemize}
+    \item \textbf{Absolute} (26): counts of events by class, activity type and signal, as well as diversity measures. They depend on the volume of activity in
+    the window.
+    \item \textbf{Relative} (16): proportions of each activity type over the total. They are \textbf{independent of volume by construction}.
+\end{itemize}
+
+This separation is not incidental: it makes it possible to determine experimentally which part of the detection capability comes from the volume of activity
+and which from the behaviour profile.
+
+\subsection{Protocol and controls}
+
+Isolation Forest \cite{isolationforest} is trained with \textbf{clean} windows and, for comparison, with all windows; a supervised variant with random forests is
+added, with and without SMOTE \cite{smote}. The evaluation uses a full held-out scenario, and everything is recorded in MLflow \cite{mlflow}. Two controls bound the
+merit of the result: a model with \textbf{only the volume} of events in the window, and the \textbf{ablation} of the features that take part in the definition of
+``clean window'' (details in Appendix~\ref{anx:anomalias}).
+
+\subsection{Results}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Configuration} & \textbf{Feat.} & \textbf{AUC-ROC} & \textbf{AUC-PR} \\
+\hline
+Unsupervised, clean, all & 42 & \textbf{0.995} & 0.996 \\
+Unsupervised, clean, without circular ones & 34 & 0.995 & 0.996 \\
+\textit{Control: volume only} & 1 & \textit{0.941} & \textit{0.920} \\
+Supervised without SMOTE, without circular ones & 34 & 0.923 & 0.882 \\
+Supervised with SMOTE, ratios only & 16 & 0.913 & 0.869 \\
+Unsupervised, contaminated, all & 42 & 0.913 & 0.919 \\
+Unsupervised, clean, ratios only & 16 & 0.867 & 0.806 \\
+Supervised with SMOTE, without circular ones & 34 & 0.864 & 0.829 \\
+Supervised without SMOTE, ratios only & 16 & 0.854 & 0.798 \\
+Unsupervised, contaminated, ratios only & 16 & 0.533 & 0.646 \\
+\hline
+\end{tabular}
+\caption{Results of the anomaly detector on the evaluation scenario.}
+\label{tab:anomalias}
+\end{table}
+
+Four observations follow from Table~\ref{tab:anomalias}:
+
+\begin{enumerate}
+    \item \textbf{There is no circularity.} Excluding the features that take part in the definition of a clean window does not degrade the result.
+
+    \item \textbf{Volume and profile are complementary sources of information.} The control based solely on volume reaches 0.941, and the model that uses only
+    relative features, independent of volume, reaches 0.867. Both discriminate independently, and their combination (0.995) outperforms either separately, which
+    justified testing it with other data.
+
+    \item \textbf{The purity of the training set is decisive.} With an identical set of features, training with clean windows gives 0.867 while doing so with
+    contaminated data gives 0.533, indistinguishable from chance.
+
+    \item \textbf{The effect of SMOTE depends on dimensionality.} It improves the result with 16 features (0.854 $\rightarrow$ 0.913) and degrades it with 34
+    (0.923 $\rightarrow$ 0.864), behaviour consistent with interpolation between neighbours in high-dimensional spaces.
+\end{enumerate}
+
+\subsection{Limitations}
+
+The results must be interpreted with three explicit caveats.
+
+The first is the \textbf{size of the evaluation set}: twenty-eight windows, fifteen of them positive. At that scale, the uncertainty associated with the metrics is
+considerable, and values close to one should be read as an indication of easy separability rather than as evidence of an excellent model.
+
+The second, more relevant, affects the \textbf{representativeness of the data}. The windows that contain malicious activity have a median number of events eight
+times higher than the benign ones, with little overlap. This separability is largely an artefact of the nature of the datasets used: laboratory captures in which
+techniques are executed in a concentrated way without sustained background activity. In a real environment, legitimate activity has comparable volumes and a
+competent adversary operates precisely with discretion.
+
+The third is the decisive one: \textbf{the labels depend on Sigma}, because a window counts as malicious if it has alerts. The AUC measures agreement with the rules,
+not what is detected without them. With independent labels, the detector added nothing at the same cost (Section~\ref{sec:res-anomalias}).
+
+The first two converge on the same need: having telemetry with prolonged benign activity of a volume comparable to that of the malicious activity. This finding
+motivates the construction of the emulation environment described below.
+
+\section{Our own emulation laboratory}
+\label{sec:laboratorio}
+
+To obtain telemetry with sustained benign activity and exact labelling, an isolated laboratory was built: a Windows~11 virtual machine in VirtualBox, with Sysmon and
+the community's reference configuration, and Atomic Red Team to execute specific ATT\&CK techniques. The capture mechanism records the time window of each execution in
+a manifest, exports the events when it finishes and labels each one afterwards by membership of a window, without live text searching.
+
+The final dataset contains 14,895 events, 14,765 benign ones from three hours of simulated activity and 130 malicious ones from four techniques (\texttt{T1547.001},
+\texttt{T1003.001}, \texttt{T1055} and \texttt{T1070}). The techniques that Windows Defender or LSA protection blocked are documented as ``attempted and prevented by a
+control'', without forcing them, and the use of real malware tools was expressly ruled out.
+
+Reviewing the first dataset uncovered three \textbf{sources of contamination} that would have invalidated the labelling without producing an error: internal noise from
+the testing framework in the PowerShell log, context calls by the executor and a system service active during the attack windows. Filtering them reduced the malicious
+samples from 1,052 to 147, well distributed among techniques (Appendix~\ref{anx:laboratorio}).
+
+Later on, its conversion path to the OCSF schema was written, and the dataset is used as an independent validation of Pillar~A
+(Section~\ref{sec:validacion-externa}).
+
+\input{sections/pilarA}
+
+\input{sections/validacion}
+
+\input{sections/cti}
+
+\input{sections/pilarB}
+
+\input{sections/pilarC}
+
+\input{sections/portal}

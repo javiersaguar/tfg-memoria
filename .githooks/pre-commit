@@ -1,0 +1,11 @@
+#!/bin/sh
+# La memoria está en español (Memoria/) y en inglés (Memoria/en/). Un commit que toque una sin la otra no pasa.
+# Para dejar el inglés para luego: SIN_INGLES=1 git commit …
+
+[ -n "$SIN_INGLES" ] && exit 0
+git diff --cached --quiet -- Memoria && exit 0
+if ! python3 Memoria/en/comprobar.py --indice >&2; then
+  echo "Qué ha cambiado en español:   python3 Memoria/en/comprobar.py --cambios" >&2
+  echo "Tras traducirlo:              python3 Memoria/en/comprobar.py --marcar" >&2
+  exit 1
+fi

@@ -1,0 +1,85 @@
+\chapter{Implementation of the patterns in Flink SQL}
+\label{anx:patrones}
+
+Each pattern is organised in the same steps, each in an SQL file that is run with the Flink client and a common definition of tables
+and views that is loaded at the start:
+
+\begin{enumerate}
+    \item \textbf{Stream}: publishes to an intermediate \textit{topic} (\texttt{det.p1\_flujo}, \texttt{det.p2\_flujo},
+    \texttt{det.p3\_flujo}) the evidence of the pattern, without repetitions and in event time order.
+    \item \textbf{Campaigns}: two-level correlation on that stream.
+    \item \textbf{Issue}: construction of the OCSF finding and publication to \texttt{det.campaigns}.
+    \item \textbf{Continuous stream}: the same pattern in \textit{streaming} mode, with a session window as the second level, against its
+    batch result.
+\end{enumerate}
+
+Listing~\ref{lst:p1} reproduces the two levels of P1 in its batch version. Identifiers are kept as in the code, in Spanish.
+
+\begin{lstlisting}[language=SQL,caption={P1: transitions (level 1) and campaigns (level 2).},label={lst:p1}]
+-- LEVEL 1: two consecutive pieces of evidence, same host, <= 10 min,
+-- at least one about credentials (bidirectional transition).
+CREATE TEMPORARY VIEW transiciones_p1 AS
+SELECT *
+FROM (SELECT dataset, host, ts, `time` AS t_ms, cred FROM p1_flujo)
+MATCH_RECOGNIZE (
+    PARTITION BY dataset, host
+    ORDER BY ts
+    MEASURES E.t_ms AS t_ini_ms, C.t_ms AS t_fin_ms
+    ONE ROW PER MATCH
+    AFTER MATCH SKIP TO NEXT ROW
+    PATTERN (E C)
+    DEFINE
+        C AS (C.cred = 1 OR E.cred = 1)
+         AND TIMESTAMPDIFF(SECOND, E.ts, C.ts) <= 600
+) AS t;
+
+-- LEVEL 2: a gap of over 10 min between transitions opens a campaign.
+CREATE TEMPORARY VIEW transiciones_marcadas_p1 AS
+SELECT *,
+       CASE WHEN LAG(t_fin_ms) OVER (PARTITION BY dataset, host
+                                      ORDER BY t_ini_ms) IS NULL
+              OR (t_ini_ms - LAG(t_fin_ms) OVER (PARTITION BY dataset,
+                                      host ORDER BY t_ini_ms)) > 600000
+            THEN 1 ELSE 0 END AS abre
+FROM transiciones_p1;
+
+CREATE TEMPORARY VIEW campanas_base_p1 AS
+SELECT dataset, host, campana,
+       MIN(t_ini_ms) AS inicio, MAX(t_fin_ms) AS fin,
+       COUNT(*) AS transiciones
+FROM (SELECT *, SUM(abre) OVER (PARTITION BY dataset, host
+             ORDER BY t_ini_ms ROWS BETWEEN UNBOUNDED PRECEDING
+             AND CURRENT ROW) AS campana
+      FROM transiciones_marcadas_p1)
+GROUP BY dataset, host, campana;
+\end{lstlisting}
+
+In continuous mode, the second level is replaced by a session window over the time of each transition, which Flink provides as
+\texttt{MATCH\_ROWTIME()}:
+
+\begin{lstlisting}[language=SQL,caption={P3: second level in continuous mode.},label={lst:p3-sesion}]
+SELECT dataset, host,
+       MIN(t_ini_ms) AS inicio, MAX(t_fin_ms) AS fin,
+       COUNT(*) AS transiciones
+FROM TABLE(SESSION(TABLE transiciones_p3_rt PARTITION BY clave,
+                   DESCRIPTOR(rt), INTERVAL '10' MINUTE))
+GROUP BY clave, dataset, host, window_start, window_end
+HAVING SUM(con_otra) >= 1;
+\end{lstlisting}
+
+\section{Restrictions of Flink 2.2 encountered}
+
+\begin{itemize}
+    \item Greedy quantifiers are not allowed at the end of a pattern, which forces two-level correlation
+    (Section~\ref{sec:dos-niveles}).
+    \item \texttt{DEFINE} does not allow subqueries and \texttt{MEASURES} does not allow \texttt{COUNT(DISTINCT)}.
+    \item \texttt{WITHIN} limits the total duration of the match, not the gap between elements.
+    \item \texttt{LAG} does not accept timestamps with a time zone; it operates on milliseconds.
+    \item A session window over a view of a table whose time is a computed column loses the time attribute; it is applied over the table.
+    \item A view containing a session window partitioned by several columns cannot be expanded again when it is queried; it is written as a
+    subquery.
+    \item \texttt{JSON\_OBJECT} inserts as text the objects that come from a subquery; the campaign document is composed with
+    \texttt{LISTAGG} and \texttt{CONCAT}.
+    \item Text literals in a \texttt{CASE} are padded with spaces up to the greatest length; they are explicitly converted to
+    \texttt{STRING}.
+\end{itemize}

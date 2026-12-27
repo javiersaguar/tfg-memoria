@@ -1,0 +1,20 @@
+\clearpage
+
+\pagenumbering{gobble}
+
+\fancypagestyle{plain}{
+  \thispagestyle{fancy}
+  \renewcommand{\contentsname}{Contents}
+}
+
+\tableofcontents
+
+\clearpage %%% Remove this to leave out the figures
+\renewcommand{\listfigurename}{List of figures}
+\listoffigures
+
+\clearpage %%% Remove this to leave out the tables
+\renewcommand{\listtablename}{List of tables}
+\listoftables
+
+\clearpage

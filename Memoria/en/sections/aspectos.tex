@@ -1,0 +1,129 @@
+\chapter{Ethical, social, economic and environmental aspects}
+\label{cap:aspectos}
+
+\section{Introduction}
+
+An intrusion detection system necessarily operates on records of the activity of people and
+systems, and produces outputs that guide decisions with operational consequences. Both
+circumstances call for an explicit reflection on the ethical and legal implications of the
+work, which this appendix addresses.
+
+\section{Personal data protection}
+
+Security telemetry inherently contains information that may constitute personal data within the
+meaning of the General Data Protection Regulation: user names, account identifiers, host names,
+IP addresses and, indirectly, the activity pattern of identifiable people.
+
+In this work, almost all the data come from \textbf{laboratory environments}, public or our own,
+with fictitious accounts and hosts. There is \textbf{one exception}: COMISET records the activity
+of the hosts of a real university network \cite{comiset}. Its authors published it under an open
+licence, and here it has only been used to count false alarms and calibrate thresholds. A few
+hours per host were chosen before detecting anything, hosts are identified by a code instead of
+their name, and nobody's behaviour has been studied. Apart from that dataset, no telemetry has
+been collected from any production system, and the whole evaluation has been carried out locally,
+without sending data to external services.
+
+In a potential deployment in a real environment, the system would raise the usual obligations of
+this category of processing: a legal basis, typically the legitimate interest in network and
+information security; prior information to the people affected; purpose limitation strictly to
+the security domain; minimisation of the data collected; proportionate retention periods; and
+control of access to the information. The design of the system makes several of these obligations
+easier to meet: the time partitioning of the store allows retention policies by range to be
+implemented, and the separation between promoted fields and the full event would make selective
+pseudonymisation possible.
+
+The principle of \textbf{minimisation} deserves specific mention, given the opposite temptation
+that is typical of the domain: the usual practice in detection is to collect as much telemetry as
+possible in case it is needed during an investigation. There is a real tension here between
+detection effectiveness and proportionality of processing, which in a real deployment should be
+resolved explicitly and in a documented way, not by omission.
+
+\section{Responsible use of offensive knowledge}
+
+The work uses knowledge about real adversary techniques: how credentials are extracted from
+memory, how to move laterally through a network or how the traces of an intrusion are removed.
+This knowledge is intrinsically dual-use.
+
+Three considerations limit the risk. The first is that all the material used comes from
+\textbf{public and widely documented sources}: MITRE ATT\&CK, the open datasets used and the
+community repository of detection rules are resources published precisely for defensive purposes.
+The work neither generates new offensive knowledge nor discovers undocumented techniques. The
+second is that the system's orientation is exclusively \textbf{detective}: the goal is to
+recognise these techniques when they occur, not to make them easier to execute. The third is that
+the techniques have only been executed in our own isolated virtual machine, with public tests and
+without real \textit{malware} (Section~\ref{sec:laboratorio}). Those blocked by Windows Defender
+were left blocked.
+
+\section{Bias, reliability and human oversight}
+
+A system that prioritises incidents directly influences what receives attention and what does not.
+A bias in prioritisation does not produce a visible error: it produces the \textbf{silent absence}
+of an alert that should have been dealt with. This consideration has determined two design
+decisions with an ethical as well as a technical dimension.
+
+The first is \textbf{explainability} as a requirement, not as an add-on. An opaque score leaves the
+analyst with the dilemma of trusting it blindly or distrusting it completely; a score broken down
+into interpretable factors allows them to critically assess the system's judgement and to detect
+when its reasoning does not apply to the specific case.
+
+The second is its nature as \textbf{decision support, not automated decision-making}. The system
+does not execute response actions: it does not isolate hosts, block accounts or cut connections.
+It ranks and justifies, while the decision remains with the analyst. This boundary is deliberate
+and is considered appropriate for the current state of maturity of this type of system.
+
+The known biases have also been measured. There are three:
+\begin{itemize}
+    \item \textbf{What is not seen.} In APT29, a quarter of the confirmed actions raise an alert. An
+    empty incident list does not prove that there is no attack, and the portal shows which
+    techniques are not monitored.
+    \item \textbf{Where the data come from.} Almost all of them are from Windows and from a
+    laboratory. On Linux only the ranking of alerts has been measured, and its result was not
+    repeated on Windows (Section~\ref{sec:res-orden}).
+    \item \textbf{Who reviews.} The manual classification was done by the author. The evidence for
+    each case is in Appendix~\ref{anx:revision-fp} so that someone else can check it.
+\end{itemize}
+
+\section{Licences and intellectual property}
+
+The work relies on open source or free-to-use components and on public datasets, whose terms of use
+have been reviewed. The datasets on which detection is evaluated have licences that allow their use
+for research purposes, and the knowledge bases and formats used (MITRE ATT\&CK, OCSF, STIX, Sigma)
+are open resources published for adoption by the community.
+
+Appendix~\ref{anx:licencias} details the licence of each component, dataset and knowledge base. Two
+cases deserve mention. The event bus has a source-available licence, which allows free use except
+for offering it as a commercial service. And two materials are not redistributed, only local copies
+are used: Microsoft's reports, which retain their rights, and the alerts published with a paper,
+whose repository does not declare a licence.
+
+\section{Social and economic impact}
+
+The most direct potential impact of the work lies in organisations that lack the capacity to
+operate a staffed security operations centre. The commercial tools that provide equivalent
+capabilities have a cost that puts them out of reach of a considerable part of the business fabric.
+This system has no licence cost, fits on a single laptop, and its development is valued at around
+\texteuro 9,750 (Appendix~\ref{cap:presupuesto}), which lowers that barrier to entry.
+
+It should be noted, however, that lowering the technological barrier does not remove the need for
+expert judgement: the system ranks and contextualises, but interpretation and response still
+require specialised knowledge.
+
+\section{Environmental impact}
+
+The continuous processing of telemetry has an associated energy cost. Several design decisions
+adopted for operational efficiency also have an effect here: the selection of components with low
+resource consumption, the organisation of the deployment into profiles that avoid keeping services
+running unnecessarily, the application of column-specific compression codecs in the analytical
+store, and the restriction of machine learning to small models trained on the workstation itself,
+ruling out the training of large models.
+
+This last decision, initially adopted because of limited resources, is also relevant from this
+perspective: the energy cost of training large models is considerable, and the work shows that the
+problem addressed does not require it.
+
+The consumption of the development can be bounded. Everything was done on a laptop with a 240\,W
+adapter \cite{msi}. Even if it had always worked at full power during the 360~hours of the budget,
+it would have used 86\,kWh. With the emission factor of electricity in Spain in 2019, 0.19\,kg of
+CO$_2$ equivalent per kWh \cite{reeco2}, that is around \textbf{16\,kg of CO$_2$ equivalent}. In a
+real deployment the system would be running all day, and that consumption would be much higher than
+that of the development.

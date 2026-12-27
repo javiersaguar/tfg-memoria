@@ -1,0 +1,358 @@
+\section{Pillar A: detection of multi-stage sequences}
+\label{sec:pilarA}
+
+The rule-based detection described in Section~\ref{sec:deteccion-reglas} produces isolated alerts: each one flags a
+specific technique at a specific instant. Pillar~A transforms those alerts into \textbf{campaigns}, that is, into sets of
+evidence that the system recognises as successive stages of the same attack. This section describes the corpus on which it
+was built, the validation method, the two-level correlation structure imposed by the tool, the three patterns implemented,
+the common schema in which campaigns are issued and its validation in continuous mode.
+
+\subsection{Evaluation corpus and ground truth}
+
+All the work in this phase relies on a \textbf{fixed and reproducible corpus}, loaded by a single script that recreates the
+\textit{topics}, replays the datasets and processes them with new consumer groups (Appendix~\ref{anx:reproducibilidad}). The
+corpus gathers nine datasets: the first day of the APT29 emulation published by MITRE, an atomic capture of an LSASS dump
+with \texttt{comsvcs.dll} and seven credential theft campaigns that use seven different tools.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|}
+\hline
+\textbf{Magnitude} & \textbf{Value} \\
+\hline
+Events consumed & 550,494 \\
+Events normalised to OCSF & 530,401 (96.4\,\%) \\
+Events diverted to the queue of rejects & 20,093 \\
+Sigma rules evaluated & 2,093 \\
+Distinct alerts produced & 1,184 \\
+\quad of which, on the first day of APT29 & 741 \\
+\hline
+\end{tabular}
+\caption{Evaluation corpus of Pillar A.}
+\label{tab:corpus-f3}
+\end{table}
+
+All the rejects correspond to event types without a mapper, and around 60\,\% are start and end markers of PowerShell blocks
+with no content. No process access or file creation event is among them, so the central evidence of credential theft is
+normalised without loss.
+
+The \textbf{ground truth} of the first day of APT29 was reconstructed from the published emulation plan: 28 steps grouped into
+10 stages, with their host and user. The technique identifiers in the plan correspond to old versions of ATT\&CK and several are
+obsolete (for example, \texttt{T1086} is now \texttt{T1059.001} and \texttt{T1088} is \texttt{T1548.002}). Without translating
+them, the comparison between the plan and the alerts does not add up and suggests detection failures that are not real.
+
+\subsection{Method: reference version and streaming version}
+
+Each pattern was implemented \textbf{twice}. The first is an SQL view over the analytical store that processes the full corpus in
+batch and acts as an \textbf{oracle}: it fixes the expected result. The second is the Flink implementation with
+\texttt{MATCH\_RECOGNIZE}, which must reproduce that result.
+
+The value of this method is that it separates the sources of error. Without an oracle, debugging the pattern means doubting its logic
+and the engine's temporal semantics at the same time; with it, the question is reduced to why something known to exist does not appear.
+The method works in both directions: in one case it was the streaming version that revealed a defect in the oracle, which discarded the
+atomic capture because it required context around the evidence, a requirement that penalises precisely the cleanest captures.
+
+To validate on Flink without depending on the progress of watermarks, the bus source is configured as \textbf{bounded} (it is read up to
+the last available offset) and the engine runs in batch mode. Each query thus produces a final result that can be compared row by row with
+the oracle. Validation in continuous mode is addressed separately in Section~\ref{sec:pilarA-streaming}.
+
+\subsection{Two-level correlation}
+\label{sec:dos-niveles}
+
+The initial intuition was to express each campaign with a single pattern: ``all the consecutive evidence from the same host until a gap of
+more than ten minutes opens''. That expression turns out to be \textbf{impossible} with \texttt{MATCH\_RECOGNIZE} in Flink. The engine does
+not allow greedy quantifiers as the last element of a pattern, and the reluctant quantifier, which it does allow, produces the
+\textit{minimal} match: with \texttt{PATTERN (E+? C)} one obtains 29 matches of two rows where the oracle recognises 10 campaigns.
+
+The solution is a \textbf{two-level hierarchical correlation}, which here is no longer a design option but a requirement imposed by the tool:
+
+\begin{enumerate}
+    \item \textbf{Level 1, transitions.} \texttt{MATCH\_RECOGNIZE} recognises pairs of consecutive evidence that satisfy the condition of the
+    pattern within a time window. This is what a CEP engine does well.
+    \item \textbf{Level 2, campaigns.} An aggregation groups the transitions separated by a gap smaller than the window. This is what a CEP
+    engine does badly and an aggregation solves trivially. In batch it is implemented with analytic window functions; in streaming, with a
+    session window over the time of each transition (Figure~\ref{fig:dos-niveles}).
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  ev/.style={circle,draw=black!70,fill=black!10,minimum size=4mm,inner sep=0pt},
+  evc/.style={ev,fill=black!55},
+  tr/.style={-{Stealth[length=2mm]},thick},
+  font=\footnotesize]
+  \foreach \x/\t in {0/ev,1.1/evc,2.0/ev,3.2/evc,7.4/ev,8.4/evc,9.3/ev} {
+    \node[\t] at (\x,0) {};
+  }
+  \draw[tr] (0.15,0.25) to[bend left=40] (0.95,0.25);
+  \draw[tr] (1.25,0.25) to[bend left=40] (1.85,0.25);
+  \draw[tr] (2.15,0.25) to[bend left=40] (3.05,0.25);
+  \draw[tr] (7.55,0.25) to[bend left=40] (8.25,0.25);
+  \draw[tr] (8.55,0.25) to[bend left=40] (9.15,0.25);
+  \node[anchor=west] at (9.8,0.45) {Level 1: transitions};
+  \draw[thick] (-0.2,-0.45) -- (3.4,-0.45);
+  \draw[thick] (-0.2,-0.35) -- (-0.2,-0.55); \draw[thick] (3.4,-0.35) -- (3.4,-0.55);
+  \draw[thick] (7.2,-0.45) -- (9.5,-0.45);
+  \draw[thick] (7.2,-0.35) -- (7.2,-0.55); \draw[thick] (9.5,-0.35) -- (9.5,-0.55);
+  \node at (1.6,-0.8) {campaign 1};
+  \node at (8.35,-0.8) {campaign 2};
+  \draw[<->,dashed] (3.4,-0.15) -- node[above] {gap $>$ window} (7.2,-0.15);
+  \node[anchor=west] at (9.8,-0.45) {Level 2: gap aggregation};
+  \draw[->] (-0.4,-1.25) -- (12.8,-1.25) node[right] {$t$};
+\end{tikzpicture}
+\caption{Two-level correlation. The dark circles are evidence of the anchor stage of the pattern; the arrows, the transitions
+recognised by \texttt{MATCH\_RECOGNIZE}.}
+\label{fig:dos-niveles}
+\end{figure}
+
+The implementation also encountered other restrictions of the engine that condition how the patterns are written; they are gathered in
+Appendix~\ref{anx:patrones}.
+
+One additional restriction determines the architecture. \texttt{MATCH\_RECOGNIZE} requires ordering by an event time attribute, and Flink
+loses it when passing through joins and aggregations. Each pattern is therefore divided into two jobs decoupled by the bus: a
+\textbf{preparation} job publishes the evidence of the pattern to an intermediate \textit{topic}, without repetitions and in event time
+order, and a \textbf{recognition} job reads it again with its watermark. It is also the appropriate architecture for production, since it
+separates enrichment from recognition. Appendix~\ref{anx:patrones} contains the code of pattern P1 as an example.
+
+\subsection{P1: credential theft}
+
+P1 recognises the sequence tool $\rightarrow$ access to LSASS memory $\rightarrow$ dump $\rightarrow$ clean-up. Its design was decided with
+data on three points.
+
+\textbf{The anchor is the \texttt{T1003.*} family and not sub-technique \texttt{T1003.001}.} The sub-technique only covers access to LSASS
+memory, and credentials are also stolen by copying the SAM hive, the LSA secrets or the directory database. Five true campaigns of the second
+version (Section~\ref{sec:pilarA-v2}) have no alert of the exact sub-technique: without the family they would be lost.
+
+\textbf{Stages are recognised by the source event type}, restricted to alerts of the \texttt{T1003} family: a process access is access to
+LSASS, a process creation is execution of the tool and a file creation is a dump to disk. A first version recognised the stages by the matched
+fields of the rule and produced false evidence: the 292 alerts of an APT29 PowerShell \textit{dropper} satisfied the ``dump to file'' stage
+with no relation at all to credentials. With the restriction, the evidence for P1 on host SCRANTON goes from 308 alerts to 3.
+
+\textbf{The transition is bidirectional}: it is enough for one of its two pieces of evidence to be about credentials, so that both
+``preparation $\rightarrow$ credentials'' and ``credentials $\rightarrow$ clean-up'' are valid. It was adopted to recover a campaign on host
+NASHUA that later turned out to be false (Section~\ref{sec:pilarA-evaluacion}). When P1 is rebuilt without it, that campaign is the only one
+that disappears in the whole corpus. It is kept because the order is reasonable and removing it would be tuning on data already seen, but
+\textbf{no real theft has needed it}. The window is 10 minutes, twice the core observed in APT29 (4\,min 47\,s between downloading the tool and
+accessing LSASS).
+
+Confidence is \textbf{broken down into factors}: 0.40 for the anchor, plus 0.25 if there is access to LSASS, 0.20 if there is a dump to disk,
+0.10 if there is execution of the tool and 0.15 if there is clean-up, with a maximum of 1. The result is \textbf{11 campaigns}: one in each of
+the seven credential theft captures, two on SCRANTON and one on NASHUA (false) within APT29, and the atomic capture. Confidence ranges between
+0.50 (the Mimikatz capture, only anchor and context) and 0.95 (the variants with access to LSASS and a dump file).
+
+\textbf{P1 detects six of the seven variants.} The campaign of the Mimikatz capture is false: its only evidence is two registry exports made by
+\texttt{gatherNetworkInfo.vbs}, a Windows script that describes the network configuration. The real dump leaves no trace in the rules, because
+Meterpreter runs it inside its own process and no external process opens the memory of LSASS. The error was found in December, when reviewing the
+evidence for Pillar~C: the review in Section~\ref{sec:pilarA-evaluacion} only looked at campaigns of unexpected patterns, and this one was of an
+expected pattern. In the other six, the evidence is of the dump.
+
+\subsection{P2: lateral movement}
+
+P2 recognises the jump from one host to another: a network connection to the target followed by remote execution on it. It is the first pattern
+that \textbf{crosses hosts}, and it requires first building the network \textbf{edges} from the normalised events.
+
+Building them uncovered three problems that produced no error: firewall flows mixed with logical connections, a map from IP addresses to hosts that
+became corrupted when counting inbound records, and false edges due to the way the loopback address was written
+(Appendix~\ref{anx:incidencias}).
+
+With the map corrected and the domain controller identified by its behaviour and excluded, 39 edges remain: 22 to the controller and \textbf{17
+from SCRANTON to NASHUA} (ports 135, 445 and 5985), all confirmed from both ends. On them, level~1 recognises at each target an edge and a piece of
+execution evidence (techniques \texttt{T1021}, \texttt{T1569.002} and \texttt{T1003}) at most 300 seconds apart, in any order, and level~2 groups
+the transitions of the same pair of hosts.
+
+The result is \textbf{one campaign}, identical field by field to that of the oracle: from 03:09:23.801 to 03:17:59.493, with 8 pieces of evidence on
+the target, four stages (connection, remote execution, credentials and service) and confidence 1.0. The order is not required but it is
+\textbf{measured}: seven of the eight pieces of evidence arrive after their connection, with a maximum delay of 1,004\,ms. The eighth has a
+timestamp with one-second resolution and cannot be ordered within that second.
+
+\subsection{P3: privilege escalation with discovery or persistence}
+
+The prior inventory showed that \textbf{the rules do not see the attacker's discovery} in APT29: there are only two alerts of that tactic in the
+whole day, and both come from the host's cloud agent. The real discovery is in the logged PowerShell blocks (\texttt{Invoke-Discovery}, remote
+\texttt{Get-Process}). P3 is therefore the first \textbf{hybrid} pattern: its discovery stage combines Sigma alerts and PowerShell events with
+reconnaissance instructions.
+
+The anchor is \textbf{privilege escalation} (techniques \texttt{T1548}, \texttt{T1134}, \texttt{T1055} and \texttt{T1068}), accompanied by discovery
+or persistence (\texttt{T1547}, \texttt{T1543}, \texttt{T1053}, \texttt{T1546}, \texttt{T1037} and \texttt{T1136}) on the same host. Special
+privilege assignment events were discarded as a stage because they appear routinely on all hosts. A single exclusion is applied, and it was
+measured: the modification of autostart keys that Windows Explorer writes at logon, which removed 28 pieces of spurious evidence. A second exclusion
+planned for the cloud agents was withdrawn when it was found that it removed nothing: an exclusion with no effect is a speculative adjustment.
+
+The result is \textbf{3 campaigns}. In APT29, the one on SCRANTON (confidence 0.90) reproduces the exact order of the attacker's plan: escalation
+$\rightarrow$ discovery $\rightarrow$ persistence. The other two are the credential theft captures that include real escalation (confidence 0.75).
+What the pattern \textbf{leaves out} is as relevant as what it detects: the domain controller, with 25 pieces of discovery evidence produced by a
+legitimate monitoring script, and five captures with between 26 and 64 pieces of reconnaissance evidence do not form a campaign because there is no
+escalation. Legitimate software performs the same reconnaissance as an attacker; it is the sequence that distinguishes them.
+Table~\ref{tab:patrones} summarises the three patterns.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|p{4.3cm}|p{5.2cm}|}
+\hline
+\textbf{Pattern} & \textbf{What it recognises} & \textbf{Result} \\
+\hline
+P1 Credential theft & Tool, access to LSASS, dump and clean-up & 11 campaigns; 6 of the 7 credential theft variants \\
+\hline
+P2 Lateral movement & Connection to another host and remote execution on the target & 1 campaign SCRANTON $\rightarrow$ NASHUA, 17 bilateral edges \\
+\hline
+P3 Escalation & Escalation with discovery or persistence & 3 campaigns; order of the APT29 plan reproduced \\
+\hline
+\end{tabular}
+\caption{Patterns of Pillar A and results on the corpus. In all three, the Flink version exactly reproduces its oracle.}
+\label{tab:patrones}
+\end{table}
+
+\subsection{Common campaign schema}
+
+The campaigns of the three patterns are issued with a \textbf{common schema}, which the graph, the prioritisation and the interface will consume: a
+standard \textbf{OCSF 1.5.0 ``Detection Finding''} (class 2004) with an extension of our own for what the standard does not contemplate, such as the
+\textbf{ordered stages} and the \textbf{confidence factors}, whose sum is the published confidence. The identity of each campaign is deterministic, so
+that reprocessing the corpus overwrites instead of duplicating, and each document is validated before being stored. The store contains 15 campaigns: 11
+of P1, 1 of P2 and 3 of P3 (schema and example in Appendix~\ref{anx:esquema}).
+
+\subsection{Validation in continuous mode}
+\label{sec:pilarA-streaming}
+
+In continuous mode, the watermark discards without warning the events that arrive with more delay than allowed, so the \textbf{disorder} of arrival was
+\textbf{measured} first (Appendix~\ref{anx:incidencias}). A 5-minute watermark loses no alert, and the intermediate \textit{topics} are published in
+event time order.
+
+With the intermediate \textit{topics} ordered, the second level is expressed with a session window and the three patterns give in streaming
+\textbf{exactly the same result} as in batch: the 11 campaigns of P1 with their 52 transitions, the campaign of P2 and the 3 of P3. The session window does
+not issue each campaign only once when it closes, but \textbf{updates} it with each new transition. For detection this is an advantage, because the campaign
+exists from its first transition, but it means it must be issued to a destination that supports updates.
+
+\subsection{Identity and time of the events}
+
+This phase uncovered two defects in the data that produced no error. On the first day of APT29 the time of the events was that of \textbf{collection}, with a
+spread of 26.7\,s that reordered them, and 15\,\% of the normalised events were byte-for-byte identical to another one. They were corrected with a chain of
+priority between time sources and with \textbf{deterministic identity} of events and alerts, verified by recovering exactly the 741 documented alerts
+(Appendix~\ref{anx:incidencias}).
+
+\subsection{Evaluation of the phase: alert reduction and false positives}
+\label{sec:pilarA-evaluacion}
+
+The closing evaluation of the phase extends the corpus with the \textbf{101 atomic host captures} from OTRF that were not part of it. Each one reproduces a
+specific technique and comes with its data sheet listing the ATT\&CK techniques executed. With those sheets, those of the seven campaigns and the APT29 plan, a
+\textbf{ground truth table} of 110 datasets was built that indicates, for each one, which patterns \emph{should} fire:
+\begin{itemize}
+    \item P1, if the ground truth includes the \texttt{T1003} family;
+    \item P2, if it includes lateral movement;
+    \item P3, if it includes escalation together with discovery or persistence.
+\end{itemize}
+Six captures without a sheet were marked as partial ground truth. The extension raises the volume processed to 1,212,496 normalised events (97.7\,\%) and
+2,740 alerts. The 1,184 alerts and the 15 campaigns of the corpus do not change, and the three patterns issue a total of \textbf{55 campaigns}: 32 of P1, 7 of P2
+and 16 of P3.
+
+\subsubsection{Alert reduction ratio}
+
+It was decided that a campaign absorbs \textbf{only its evidence}, that is, the alerts that the pattern recognises as stages. The alerts close in time that the
+oracle added as context are left out. The alerts that no campaign collects remain visible to the analyst and count as \textbf{loose}. Two figures are reported
+(Table~\ref{tab:reduccion-pilarA}):
+\begin{align*}
+\textit{reduction over the evidence} &= 1 - \frac{\text{campaigns}}{\text{evidence alerts}}, \\
+\textit{overall reduction} &= 1 - \frac{\text{campaigns} + \text{loose alerts}}{\text{alerts}}.
+\end{align*}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|r|r|r|r|r|}
+\hline
+\textbf{Group} & \textbf{Alerts} & \textbf{In campaign} & \textbf{Campaigns} &
+\textbf{Red. evidence} & \textbf{Red. overall} \\
+\hline
+Pillar A corpus & 1,184 & 88 & 15 & 0.830 & 0.062 \\
+Atomic captures & 1,556 & 302 & 40 & 0.868 & 0.168 \\
+\hline
+\textbf{Total} & \textbf{2,740} & \textbf{390} & \textbf{55} & \textbf{0.859} & \textbf{0.122} \\
+\hline
+\end{tabular}
+\caption{Alert reduction of Pillar A. Baseline B1, Sigma rules only, has zero reduction.}
+\label{tab:reduccion-pilarA}
+\end{table}
+
+By pattern, the reduction over the evidence is 0.874 in P1, 0.844 in P2 and 0.862 in P3: each campaign condenses between 6 and 8 alerts. Reading the two figures
+together is the main result of the phase:
+\begin{itemize}
+    \item CEP \textbf{compresses around seven times} what it recognises as an attack.
+    \item It only recognises \textbf{14\,\%} of the alerts.
+\end{itemize}
+The rest remains ungrouped, largely because it is single-stage noise, such as the repeated alerts of the APT29 PowerShell launcher. It is not compared with the
+naive grouping of the previous phase (Section~\ref{sec:deteccion-reglas}): that one joined all the alerts close in time without claiming they were an attack,
+whereas a campaign does claim it.
+
+\subsubsection{False positives}
+
+Each campaign was judged against the ground truth of its dataset. A campaign of an \emph{unexpected} pattern is a \textbf{candidate false positive}. The first
+measurement gave 22 candidates, and they were reviewed one by one from the rules and processes of their evidence (Appendix~\ref{anx:revision-fp}). They were
+classified into three groups, and Table~\ref{tab:fp-pilarA} gives the result:
+\begin{itemize}
+    \item \textbf{6 were a real attack that the sheet does not list}, such as Mimikatz running in a capture documented only as process injection. They become
+    true positives.
+    \item \textbf{10 are a real attack read with the wrong pattern}. For example, remote execution with PsExec is interpreted as credential theft because the rule
+    that detects processes launched as SYSTEM carries the \texttt{T1003} label.
+    \item \textbf{6 arise from operating system noise}: \texttt{csrss.exe} and \texttt{wininit.exe} open LSASS with full permissions at start-up, and a rule on
+    unusual access permissions, labelled as injection, fabricates a non-existent escalation stage.
+\end{itemize}
+The review also uncovered a P1 campaign in APT29 that the evaluation by dataset did not see. It consists only of those two start-up alerts, in the same
+millisecond.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|r|r|r|r|r|r|r|}
+\hline
+\textbf{Pattern} & \textbf{TP} & \textbf{FP} & \textbf{FN} & \textbf{TN} &
+\textbf{Precision} & \textbf{Recall} & \textbf{False alarms} \\
+\hline
+P1 & 12 & 9 & 10 & 70 & 0.57 & 0.55 & 0.11 \\
+P2 & 5 & 0 & 24 & 72 & 1.00 & 0.17 & 0.00 \\
+P3 & 6 & 7 & 2 & 86 & 0.46 & 0.75 & 0.08 \\
+\hline
+\end{tabular}
+\caption{Results by pattern on the atomic captures, by dataset and after the manual review. In the corpus, the three patterns are right on all the datasets except
+P1 on the Mimikatz capture.}
+\label{tab:fp-pilarA}
+\end{table}
+
+The other false campaign in APT29 was found in December, on NASHUA. The adversary enters through WinRM and lists the processes to see which users are logged on. That
+command opens 120 processes in one second, all with the same permission, and LSASS is just one of them: it is lateral movement, not credential theft.
+
+At campaign level, 19 of the 55 are false: 12 due to pattern confusion, counting the one on NASHUA and the one in the Mimikatz capture, and 7 due to noise.
+\textbf{Precision per campaign is 0.65} (95\,\% interval: 0.52 to 0.77). The errors are not distributed at random, but are concentrated in \textbf{four rules} whose
+ATT\&CK label describes the possible technique and not the one that occurred. Since the patterns reason over those labels, they inherit the error.
+
+The false negatives of P2 (24) are mainly caused by the evaluation set itself. In 18 captures the alerts fall on a single host, because the capture only records the
+target, and the pattern needs to see the source and the target of the movement. In P1, the missed cases are dumps that do not touch the LSASS process from outside,
+such as DCSync or Mimikatz run in memory.
+
+Three limits bound these figures:
+\begin{itemize}
+    \item The atomic captures are all malicious activity, so they mainly measure \textbf{confusion between patterns}, not false alarms on legitimate activity. That
+    rate was measured later on a real network (Section~\ref{sec:validacion-externa}).
+    \item The review is manual and was carried out by the author. That is why the appendix records the evidence for each case, so that the classification can be audited.
+    \item \textbf{Detection latency} has not been measured: the corpus is replayed tens of times faster than real time and the figure would be meaningless.
+\end{itemize}
+
+\subsection{Status of the phase and pending work}
+
+The phase is \textbf{closed} with four of its five criteria met and the second one missing one variant:
+\begin{itemize}
+    \item three patterns that fire on real data;
+    \item six of the seven credential theft variants detected;
+    \item multi-stage campaigns recognised in APT29, with identical results in batch and in streaming;
+    \item the alert reduction ratio measured;
+    \item the false positives quantified.
+\end{itemize}
+The following remain as later work:
+
+\begin{itemize}
+    \item A \textbf{second version of the patterns} that discards operating system noise and corrects the reading of the problematic rules. It is measured separately,
+    against the figures in this section, which are the reference ones, and validated on unseen data (Section~\ref{sec:pilarA-v2}).
+    \item Resolving the \textbf{labelling blind spot}: 27.1\,\% of the alerts carry no ATT\&CK technique and are invisible to correlation by construction.
+    \item The false alarm rate on legitimate activity and the second day of APT29, already measured (Section~\ref{sec:validacion-externa}), and the latency up to the
+    alert (Section~\ref{sec:res-rendimiento}). The latency up to the campaign remains.
+    \item Issuing the campaigns in streaming to a destination that supports updates and sending late events to their own queue.
+\end{itemize}

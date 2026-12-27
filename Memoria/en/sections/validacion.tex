@@ -1,0 +1,93 @@
+\section{Corpus extension and external validation}
+\label{sec:validacion-externa}
+
+The figures in Section~\ref{sec:pilarA-evaluacion} have two limits: the patterns were designed by looking
+at the same corpus on which they are evaluated, and that corpus contains no legitimate background activity.
+This section addresses both with datasets that played no part in the design
+(Table~\ref{tab:validacion-externa}). Each one is loaded with its own \textit{topics} and consumer groups,
+and it is checked that the results of the 110 datasets of Pillar~A do not change
+(Appendix~\ref{anx:validacion}). \textbf{The official figures of the phase are not touched}.
+
+\subsection{Second version of the patterns}
+\label{sec:pilarA-v2}
+
+The second version (v2) corrects three causes of error found in the review:
+\begin{itemize}
+    \item P1 discards credential alerts whose origin is boot noise (\texttt{csrss.exe} and
+    \texttt{wininit.exe});
+    \item P2 only accepts the domain controller as a target if there is remote execution from a lateral
+    movement tool;
+    \item the Sigma evaluator interprets keywords as substrings, as Sigma intends, which recovers 1,692
+    alerts from two rules. On the first day of APT29 it is a single one: they go from 741 to 742.
+\end{itemize}
+On the atomic captures, P1's precision rises from 0.43 to 0.56 and its recall from 0.47 to 0.74, in
+automatic evaluation. It recovers Mimikatz executed in memory and removes three false campaigns. Since the
+adjustment was made by looking at those data, it was ported to Flink as a parallel version, with its own
+output, and \textbf{it is only adopted after validating it on datasets that no adjustment has seen}.
+
+\subsection{Datasets and results}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|p{2.6cm}|p{3.4cm}|r|r|r|p{3.3cm}|}
+\hline
+\textbf{Dataset} & \textbf{What it adds} & \textbf{Events} & \textbf{Alerts} & \textbf{Camp.} & \textbf{Reading} \\
+\hline
+APT29, second day \cite{otrf} & Another day of attack on the same network & 585,479 & 290 & 5 / 6 & v1: 4 of 5 true; v2: all true \\
+APT29 Zeek \cite{otrf} & First network source & 2,088 & 0 & 0 & From another run: topology only \\
+COMISET, real network \cite{comiset} & Normal activity of 15 hosts (50.6\,h) & 1.67\,M & 48 & 0 & 0.95 alerts and 0 campaigns per host-hour \\
+COMISET, host with tests & Unlabelled Atomic Red Team \cite{atomicredteam} & --- & 1,183 & 4 & Simulated attack recognised \\
+COMISET, laboratory \cite{comiset} & One host with attacks labelled by rules & 600,218 & 85 & 0 & v1 = v2; noisy labels \\
+Our own laboratory & Ground truth by time windows & 14,945 & 886 & 1 & P1 correct; 0 in the baseline \\
+\hline
+\end{tabular}
+\caption{Datasets of the external validation. For the second day of APT29 the campaigns of v1 and v2 are
+given, and the alerts are those of v1; with v2 there are 360. In the others, both versions agree.}
+\label{tab:validacion-externa}
+\end{table}
+
+\medskip\noindent\textbf{APT29, second day and Zeek.} On the second day, v1 yields two true P1 campaigns
+with Mimikatz, one of P2 and one of P3, and a false P1 one caused by the noise of \texttt{wininit.exe}. In
+v2 the false one disappears, the forging of a \textit{Golden Ticket} appears and P2 recovers the hop to the
+domain controller: \textbf{all its campaigns are true}. Zeek adds the first network source, with its mapper
+to OCSF, but it does not confirm any P2 edge: its records are 25 and 51 hours earlier than those of the
+hosts, from another run of the emulation. They are useful for the topology, not for correlation.
+
+\medskip\noindent\textbf{False alarms on normal activity.} COMISET \cite{comiset} publishes 14 days of a
+real university network: 16 hosts and 202 million records. After a full census, 8 hours per host were
+chosen before detecting anything. Over 50.6 observed hours from 15 hosts there are \textbf{48 alerts, 3 of
+them high-level, and no campaign}. That is 0.95 alerts per host-hour, with a 95\,\% upper bound of 0.06
+campaigns per host-hour. The alerts are Windows maintenance. This is the rate that the atomic captures
+could not provide. The census also found a host with Atomic Red Team running tests: it was separated from
+the measurement, and on it the system opens \textbf{four campaigns} of P1 and P3 on activity that the
+dataset does not label.
+
+\medskip\noindent\textbf{COMISET laboratory.} This is a single host with events labelled with ATT\&CK. The
+12 hours with the most labels of the patterns' techniques were taken, plus 6 without any as a control.
+\textbf{v1 and v2 give the same 85 alerts, no campaign and no alert in the control.} The labels are not an
+independent ground truth: a rule-based system assigns them, and most are normal Windows behaviour. There
+is one real attack: a vulnerable remote control service launches a console as SYSTEM, followed by
+reconnaissance and an interactive PowerShell as SYSTEM. The system raises an alert at the exact moment, but
+\textbf{P3 does not open a campaign}, because no rule covers the exploitation of the service and the
+pattern needs that stage.
+
+\medskip\noindent\textbf{Our own laboratory.} The dataset of Section~\ref{sec:laboratorio} is \textbf{the
+only ground truth independent of any rule}, because it comes from the windows in the manifest. The full
+telemetry is loaded, split into the attack (1\,h 12\,min) and the baseline (5\,h 49\,min). P1 recognises
+the credential theft with 19 pieces of evidence: \texttt{procdump} and \texttt{comsvcs.dll} on LSASS, the
+clean-up with \texttt{fsutil} and the tool on disk. The baseline produces no campaign. Of the four
+techniques, three have specific alerts in their window; the injection, which Defender blocked, has none.
+
+\subsection{Decision and limits}
+
+On the two datasets that no adjustment has seen, \textbf{v2 produces the same alerts and campaigns as v1},
+alert by alert. On the atomic captures and on the second day of APT29, however, it corrects identified
+errors. For this reason \textbf{v2 becomes the current version} for the following phases and the portal.
+The v1 figures are kept as the reference for the phase. There are three limits:
+\begin{itemize}
+    \item the normal activity in COMISET is not labelled and is assumed to be benign;
+    \item the external datasets do not allow recall to be measured;
+    \item the two false negatives found are due to rule coverage, not to the logic of the patterns.
+\end{itemize}

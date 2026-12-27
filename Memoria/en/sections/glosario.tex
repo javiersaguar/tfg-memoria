@@ -1,0 +1,92 @@
+\chapter*{Glossary of acronyms and terms}
+\addcontentsline{toc}{chapter}{Glossary}
+
+\begin{description}
+
+\item[APT] \textit{Advanced Persistent Threat}. Actor with the capability, resources and motivation to
+maintain a prolonged and stealthy intrusion in a target organisation.
+
+\item[ATT\&CK] Public knowledge base by MITRE that catalogues the tactics, techniques and procedures (TTPs)
+used by real adversaries, organised in a matrix.
+
+\item[Campaign] Set of alerts and events that the system recognises as successive stages of the same attack.
+It is the output of Pillar~A.
+
+\item[CEP] \textit{Complex Event Processing}. Processing paradigm that detects patterns formed by sequences of
+events related in time, instead of evaluating events in isolation.
+
+\item[CTI] \textit{Cyber Threat Intelligence}. Contextualised information about actors, campaigns, tools and
+indicators of compromise.
+
+\item[CVE] \textit{Common Vulnerabilities and Exposures}. Unique public identifier assigned to a known
+vulnerability.
+
+\item[CVSS] \textit{Common Vulnerability Scoring System}. Standard system for scoring the severity of a
+vulnerability.
+
+\item[Datalog] Declarative query and reasoning language, a subset of Prolog, used to derive new facts from base
+facts and inference rules.
+
+\item[DLQ] \textit{Dead Letter Queue}. Queue of rejects to which messages that could not be processed are
+diverted, for later inspection without losing information.
+
+\item[EPSS] \textit{Exploit Prediction Scoring System}. Estimate of the probability that a specific
+vulnerability will be exploited within a given period.
+
+\item[Event time] Timestamp corresponding to the instant at which an event actually occurred, as opposed to
+\textit{processing time} (the instant at which the system processes it).
+
+\item[Finding] OCSF class (\textit{Detection Finding}) that represents a conclusion of the detection system. It is
+the format in which campaigns are issued.
+
+\item[IOC] \textit{Indicator of Compromise}. Observable artefact that evidences an intrusion: an IP address, a
+hash, a domain or a file path.
+
+\item[Kill chain] Model that describes an attack as an ordered sequence of phases, from initial reconnaissance to
+the achievement of the objective.
+
+\item[LSASS] \textit{Local Security Authority Subsystem Service}. Windows process that manages authentication and
+keeps credentials in memory; a usual target of credential theft techniques.
+
+\item[MATCH\_RECOGNIZE] Construct of the SQL standard for recognising patterns of ordered rows; Flink uses it as a
+complex event processing language.
+
+\item[MulVAL] \textit{Multihost, multistage Vulnerability Analysis}. Logic-based network security analyser that
+uses Datalog to derive feasible attack paths from the configuration and vulnerabilities of a network.
+
+\item[OCSF] \textit{Open Cybersecurity Schema Framework}. Open, vendor-agnostic schema for normalising security
+events.
+
+\item[Oracle] Reference version of a pattern, computed in batch over the full corpus, against which the streaming
+version is validated.
+
+\item[Session window] Time window that groups events separated from each other by less than a given gap and closes
+when that gap is exceeded.
+
+\item[SIEM] \textit{Security Information and Event Management}. Platform for the centralised collection,
+correlation and analysis of security events.
+
+\item[Sigma] Open, agnostic format for expressing detection rules over event logs, convertible to the query
+languages of different SIEMs.
+
+\item[SOC] \textit{Security Operations Centre}. Team responsible for monitoring, detecting and responding to
+incidents.
+
+\item[STIX] \textit{Structured Threat Information eXpression}. Language standardised by OASIS for representing and
+exchanging threat intelligence in a structured way.
+
+\item[Sysmon] \textit{System Monitor}. Microsoft tool that extends native Windows auditing with detailed telemetry
+of processes, network, files and registry.
+
+\item[Topic] Named channel of the event bus in which producers publish messages and from which consumers read them.
+
+\item[TTP] \textit{Tactics, Techniques and Procedures}. Description of an adversary's behaviour at three levels of
+abstraction: the objective pursued, the method used and its specific implementation.
+
+\item[Variety] Number of distinct rules that fire on the same host around an alert, weighted more heavily the closer
+they are in time. It is used to rank alerts.
+
+\item[Watermark] Mechanism of \textit{streaming} systems that estimates the progress of event time, making it
+possible to decide when a time window can be considered complete.
+
+\end{description}

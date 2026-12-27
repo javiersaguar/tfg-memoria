@@ -1,0 +1,345 @@
+\chapter{State of the art}
+\label{cap:estadoarte}
+
+This chapter reviews the foundations on which the work rests. It is organised following the path
+that a piece of data takes through the proposed system: first the operational context and the problem
+to be solved (Section~\ref{sec:soc}); then the models and standards that make a common language
+possible (Sections~\ref{sec:attack}--\ref{sec:sigma}); next the techniques for sequence detection
+(Section~\ref{sec:cep}), reasoning over attack graphs (Section~\ref{sec:grafos}) and threat
+intelligence (Section~\ref{sec:cti}); and finally the integrating framework of cyber situational
+awareness (Section~\ref{sec:conciencia}) and related work (Section~\ref{sec:relacionados}).
+
+\section{Security operations and alert fatigue}
+\label{sec:soc}
+
+A security operations centre structures its work around a cycle of monitoring, detection, analysis
+and response. The central piece of technology in that cycle has traditionally been the SIEM
+(\textit{Security Information and Event Management}), whose function is to centralise the logs coming
+from heterogeneous sources, normalise them, apply correlation rules and present alerts to the analyst.
+
+The model has two limitations that are well known in operational practice. The first is quantitative:
+the number of alerts generated grows with the monitored surface, while analysis capacity remains
+essentially constant. When the proportion of false positives is high, analysts develop discarding
+strategies that degrade the overall effectiveness of the system, a phenomenon documented as
+\textit{alert fatigue} \cite{tariq2025}.
+
+The interviews by Alahmadi et al. \cite{alahmadi2022} with staff at these centres qualify the problem:
+most false positives are not tool errors but \textbf{correct alerts about legitimate activity} of the
+organisation. Tuning the rule is not enough to resolve them, because one needs to know what is happening
+around them.
+
+The second limitation is qualitative and, for the purposes of this work, more decisive: the alert is
+issued \textbf{without context}. The system reports that a condition has been met on an event, but not
+what that event means in terms of adversary behaviour, nor what consequences it has for the
+organisation's assets. As a result, the work of contextualisation (looking up which technique it
+corresponds to, whether there is associated intelligence, which machines are involved and what the
+attacker could reach from there) falls entirely on the analyst, manually and repeatedly for each alert.
+
+One answer to the first limitation is to rank alerts by risk instead of by rule severity. NoDoze
+\cite{nodoze} scores each alert according to how rare the events surrounding it are in the organisation,
+and estimates an 84\,\% reduction in false alarms. Uetz et al. \cite{uetz2026} evaluate this on eight
+alert datasets: severity gives a mean AUC of 0.72, and the combination of five signals, 0.92. The signal
+that weighs most is the variety of rules that fire on the same host.
+
+These two limitations directly motivate the objectives of this work: to reduce volume through correlation
+and to provide context automatically.
+
+\section{MITRE ATT\&CK as a common language}
+\label{sec:attack}
+
+MITRE ATT\&CK \cite{mitre_attack} is a public knowledge base that catalogues the adversary behaviour
+observed in real intrusions, organised in a three-level hierarchy:
+
+\begin{itemize}
+    \item \textbf{Tactics}: the objective the adversary pursues in a given phase (for example,
+    \textit{Credential Access}, identified as \texttt{TA0006}).
+    \item \textbf{Techniques}: the method used to achieve that objective (for example,
+    \textit{OS Credential Dumping}, \texttt{T1003}).
+    \item \textbf{Sub-techniques}: the specific variant of the technique (for example,
+    \textit{LSASS Memory}, \texttt{T1003.001}).
+\end{itemize}
+
+ATT\&CK is relevant to this work for two reasons. On the one hand, it provides a \textbf{shared
+vocabulary} that allows telemetry, detection rules, threat intelligence and incident reports to refer to
+the same concepts with the same identifiers; without that vocabulary, integrating the different sources
+in the proposed architecture would be unfeasible. On the other, its organisation into tactics provides an
+\textbf{implicit order of progression} of the attack that is directly usable for sequence modelling: an
+adversary who has reached the exfiltration phase objectively represents a more serious situation than one
+who has only completed reconnaissance.
+
+\section{Telemetry normalisation: the OCSF schema}
+\label{sec:ocsf}
+
+The problem of heterogeneous formats cuts across the whole industry: each vendor issues its logs with its
+own field names, structures and semantics. The practical consequence is that the detection logic becomes
+coupled to the source format, so that a rule written for one source cannot be reused with another.
+
+The \textit{Open Cybersecurity Schema Framework} (OCSF) \cite{ocsf} addresses this problem with an open,
+vendor-agnostic schema. Its model organises events into \textbf{categories} (system activity, findings,
+identity and access management, network, discovery and application activity), each of which groups a set of
+\textbf{event classes} identified by a \texttt{class\_uid}. Thus, for example, the \textit{Process
+Activity} class (\texttt{1007}) represents the creation, termination, opening or injection of processes,
+regardless of whether the data come from Sysmon on Windows, from \textit{auditd} on Linux or from a
+commercial agent.
+
+Each event also includes an \texttt{activity\_id} that specifies the concrete action within the class, and
+a \texttt{type\_uid} derived from both according to the relation
+$type\_uid = class\_uid \times 100 + activity\_id$. The schema likewise defines a set of mandatory fields
+common to all events and an \texttt{unmapped} field intended to preserve source information that has no
+counterpart in the model, which prevents data loss during normalisation.
+
+The adoption of OCSF in this work responds to an explicit design decision: to decouple the detection logic
+from the format of the sources, so that adding a new source only requires writing its corresponding mapper,
+without modifying the rules or the correlation patterns located downstream.
+
+\section{Detection rules: the Sigma format}
+\label{sec:sigma}
+
+Sigma \cite{sigma} plays a role for detection rules analogous to that of OCSF for data: it provides an open,
+agnostic format in which to express the detection logic only once, and then translate it into the query
+language of each specific platform by means of so-called \textit{backends}.
+
+A Sigma rule essentially consists of a \texttt{logsource} block, which declares the type of record it
+applies to, and a \texttt{detection} block, which expresses the conditions that must be met. The community's
+public repository maintains an extensive catalogue of rules, most of them \textbf{labelled with the
+corresponding ATT\&CK technique}, which makes them directly usable for the purpose of this work.
+
+One integration difficulty is relevant to the development: Sigma rules are mostly written against the native
+field names of Windows and Sysmon, whereas the proposed architecture operates on events already normalised to
+OCSF. Applying them therefore requires building an equivalence table between both models, which is
+functionally what a Sigma \textit{backend} for a commercial SIEM implements.
+
+\section{Complex event processing and multi-stage detection}
+\label{sec:cep}
+
+Complex event processing (CEP) is the paradigm that makes it possible to express and detect \textbf{patterns
+formed by sequences of events} related in time, instead of evaluating each event independently. A CEP engine
+maintains state over the input stream and issues a result only when the full sequence is confirmed, which
+makes it the natural tool for the problem posed in this work.
+
+Apache Flink \cite{flink} is a distributed \textit{streaming} engine that provides two ways of expressing
+this type of pattern. The first is the FlinkCEP \textit{Pattern API} \cite{flinkcep}, which allows patterns to
+be composed using quantifiers, iterative conditions, time windows and absence conditions. The second is the
+SQL construct \texttt{MATCH\_RECOGNIZE}, standardised in SQL:2016 under the name \textit{row pattern
+recognition}, which expresses the same class of patterns through a declarative syntax with the
+\texttt{PATTERN}, \texttt{DEFINE}, \texttt{MEASURES} and \texttt{WITHIN} clauses.
+
+Two \textit{streaming} concepts are critical for the correctness of this type of detection. The first is the
+distinction between \textbf{event time} (\textit{event time}), corresponding to the instant at which the action
+actually occurred, and \textbf{processing time} (\textit{processing time}), corresponding to the instant at
+which the system processes it; sequence detection is only correct if it relies on the former. The second is
+\textbf{watermarks} (\textit{watermarks}), the mechanism by which the engine estimates the progress of event
+time and decides when a window can be considered closed. As documented in Chapter~\ref{cap:desarrollo},
+incorrect management of this second mechanism completely prevents results from being issued, without producing
+any error that gives it away.
+
+\section{Attack graphs and logical reasoning}
+\label{sec:grafos}
+
+An \textbf{attack graph} represents the ways in which an adversary can progress through a network by
+successively compromising its elements, given the topology, the vulnerabilities present and the access
+policies in force. Its usefulness lies in moving the analysis from the level of the individual event to the
+level of \textit{structural risk}: not only what has happened, but what may happen as a consequence.
+
+MulVAL \cite{mulval} is the canonical reference in this field. Its fundamental contribution is to adopt
+\textbf{Datalog} as the modelling language: the network configuration, vulnerabilities and policies are
+expressed as \textit{facts}, while the way in which an attacker can exploit them is expressed as
+\textit{interaction rules}. The inference engine then automatically derives the set of states reachable by the
+adversary, and therefore the feasible attack paths towards critical assets.
+
+This approach has three properties that are especially valuable for the objective of this work. First, it is
+\textbf{declarative}: the rules describe the knowledge about how an attack progresses, not the procedure for
+computing it. Second, it is \textbf{traceable}: every derived conclusion can be justified by indicating the
+rule applied and the facts that support it, which is the natural basis of the explainability pursued. And
+third, it is \textbf{extensible}: adding a new mechanism of adversary progression consists of adding a rule,
+without altering the rest of the system.
+
+In a complementary way, modelling the graph with property graph databases makes it possible to apply
+\textbf{graph analytics} techniques to it: centrality measures to identify the nodes that act as critical
+choke points of the network, weighted shortest path algorithms to estimate the most likely path, or community
+detection to recognise the effective segmentation. This combination, logical reasoning to derive what is
+\textit{possible} and graph analytics to estimate what is \textit{probable}, is the one adopted in this work.
+
+The limit of this approach is who writes the rules. Tayouri et al. \cite{mulvalsurvey} reviewed the published
+extensions of MulVAL and, in later work \cite{mulvalattack}, calculate that its rule set covers only 20\,\% of
+ATT\&CK techniques. They propose a common library of 351 rules and a method to extend it, which they test with
+the same APT29 exercise used in this work. Another route is to obtain the graph from the reports themselves:
+AttacKG \cite{attackg} extracts from them the behaviour of the attack and its techniques, and CTINexus
+\cite{ctinexus} builds the knowledge graph with language models and few annotated examples.
+
+\section{Threat intelligence: STIX, platforms and automatic extraction}
+\label{sec:cti}
+
+Cyber threat intelligence (CTI) provides the context that allows moving from ``this behaviour has been
+observed'' to ``this behaviour corresponds to a technique used by a known actor in documented campaigns''. Its
+structured representation has been standardised around \textbf{STIX} \cite{stix}, a language that models
+entities such as actors, campaigns, malware, attack patterns and indicators, together with the relationships
+between them. That structure of entities and relationships is, conceptually, a knowledge graph.
+
+As regards tools, OpenCTI \cite{opencti} is the open source reference platform for managing this type of
+intelligence. Its data model is native to STIX~2.1 and it has connectors that automatically import the MITRE
+ATT\&CK knowledge base and synchronise public sources of indicators.
+
+An open and active problem in this field is the \textbf{automatic extraction of TTPs from reports in natural
+language}. Most public intelligence is published as narrative, unstructured reports, which requires manual
+reading and annotation work to incorporate it into a platform. Along these lines, TRAM \cite{tram} specifically
+addresses the automatic mapping of report text to ATT\&CK techniques using a domain language model fine-tuned
+for the task, which closes the loop from the published report to the queryable graph.
+
+\section{Machine learning applied to detection}
+\label{sec:ml}
+
+The approaches described so far (detection rules, temporal patterns, logical reasoning) share an essential
+characteristic: they are \textbf{symbolic}. Someone explicitly encodes the knowledge, and the system applies
+exactly what has been encoded. This provides precision and, above all, explainability: it is always possible to
+state which condition was met.
+
+Their limit is equally evident: \textbf{they only detect what someone has described}. A technique without a
+written rule goes unnoticed, however striking its execution may be.
+
+\subsection{Anomaly detection}
+
+Anomaly detection inverts the approach. Instead of describing malicious behaviour, \textit{normal} behaviour is
+modelled and whatever deviates from it is flagged. The advantage is that it does not require knowing the threat
+beforehand; the drawback is that ``different'' does not mean ``malicious'', so the false positive rate is
+structurally high.
+
+Among unsupervised methods, \textbf{Isolation Forest} \cite{isolationforest} is particularly suitable for this
+domain. Unlike techniques based on distances or densities, it isolates observations by means of random
+partitions of the feature space, on the premise that anomalous instances require fewer partitions to become
+isolated. This gives it linear complexity and good behaviour in high-dimensional spaces, and it also allows the
+expected proportion of anomalies to be declared explicitly, which is useful when the training set is not
+completely free of malicious activity.
+
+\subsection{The imbalance problem}
+
+Intrusion detection is extremely imbalanced by nature: malicious activity is a tiny fraction of the total. A
+classifier that always predicts ``normal'' would achieve an accuracy above 99\,\% while being completely
+useless, which makes it necessary to use metrics that are robust to imbalance (precision, recall, area under the
+precision-recall curve) instead of overall accuracy.
+
+Among the compensation techniques, \textbf{SMOTE} \cite{smote} generates synthetic samples of the minority class
+by interpolating between close neighbours, instead of replicating the existing ones. Its effectiveness depends on
+dimensionality: in spaces with many features, interpolation can generate unrepresentative samples.
+
+\subsection{Learning on graphs}
+
+When the object of analysis is a graph, graph learning techniques make it possible to obtain vector
+representations of the nodes that capture their structural position. On those representations one can pose
+\textbf{link prediction}: estimating which relationships are plausible even though they are not explicitly
+declared.
+
+Applied to the attack graph described in Section~\ref{sec:grafos}, this makes it possible to suggest progression
+paths that the interaction rules do not contemplate because nobody formulated them.
+
+\subsection{The tension between generalisation and explainability}
+
+The symbolic and statistical approaches have complementary strengths and opposite weaknesses:
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & \textbf{Symbolic} & \textbf{Machine learning} \\
+\midrule
+Coverage & Only what is encoded & Generalises to the unseen \\
+Explainability & Full and traceable & Limited or opaque \\
+False positives & Controllable by design & Structurally high \\
+Maintenance & Requires manual encoding & Retraining \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+This complementarity motivates \textbf{neurosymbolic} approaches, which combine both paradigms. Applied to the
+problem at hand, the idea is that the statistical component \textit{proposes} (hypotheses, plausible
+relationships, unusual behaviour) and the symbolic component \textit{verifies and justifies}. In this way
+coverage is extended without giving up the ability to explain the conclusions, which is an explicit requirement
+of this work.
+
+Garcez and Lamb \cite{garcez2023} place the next stage of artificial intelligence in this combination. In
+security, Piplai et al. \cite{piplai2023} advocate it because it allows explanations that an analyst
+understands, and Grov et al. \cite{grov2024} propose use cases for detecting and responding to attacks, with two
+proofs of concept. These are initial proposals: it remains to be measured how much each half contributes on its
+own, which is what Chapter~\ref{cap:resultados} does.
+
+\section{Cyber situational awareness}
+\label{sec:conciencia}
+
+The elements above (sequence detection, attack graphs, threat intelligence) find their integrating framework in
+the concept of \textbf{cyber situational awareness}, understood as the ability to perceive the relevant elements
+of the environment, comprehend their meaning as a whole and project their future evolution \cite{endsley1995}.
+
+Transferred to the domain of this work, that three-level scheme corresponds directly to the three pillars of the
+proposed architecture:
+
+\begin{itemize}
+    \item \textbf{Perception} corresponds to multi-stage sequence detection: knowing what is really happening,
+    beyond isolated events.
+    \item \textbf{Comprehension} corresponds to the reasoned attack graph: understanding what the detection means
+    in terms of structural risk for the organisation.
+    \item \textbf{Projection} corresponds to explainable prioritisation and the derived attack paths: anticipating
+    where the situation may evolve and deciding accordingly.
+\end{itemize}
+
+Closely linked to this concept is that of \textbf{dynamic risk management}, which proposes replacing the static,
+periodic assessment of risk with a continuous estimate that is updated with the evidence observed in real time.
+Sánchez-Zas et al. \cite{sanchezzas2023} solve it with an ontology that joins the anomalies of physical and
+logical sensors with threat intelligence, and compute the risk level by means of rules. The prioritisation
+proposed in this work, by combining detection with the criticality of the assets and their proximity along an
+attack path, follows that line.
+
+\section{Related work and identified gap}
+\label{sec:relacionados}
+
+Each of the components described has mature solutions when considered in isolation. There are SIEMs capable of
+applying rules to large volumes of telemetry; there are general-purpose CEP engines with solid processing
+guarantees; there are logic-based attack graph generators; and there are threat intelligence platforms with
+standardised data models.
+
+Several works already join some of those pieces (Table~\ref{tab:relacionados}). HOLMES \cite{holmes} and RapSheet
+\cite{rapsheet} are the closest in detection: they group isolated signals into a campaign and score it. Kairos
+\cite{kairos} does something similar without rules, with a neural network that learns how the system graph changes.
+They work on the audit logs or alerts of one product, and describe \textbf{what has already happened}. MulVAL does
+the opposite: it describes \textbf{what could happen}, without looking at whether it is happening.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|l|p{3.7cm}|c|c|X|}
+\hline
+\textbf{Work} & \textbf{Starts from} & \textbf{Campaign} & \textbf{Paths} & \textbf{Prioritises by} \\
+\hline
+MulVAL \cite{mulval} & Configuration and vulnerabilities & --- & Yes & --- \\
+HOLMES \cite{holmes} & Audit logs & Yes & --- & Stages of the attack reached \\
+NoDoze \cite{nodoze} & Alerts and event history & --- & --- & Rarity of the alert's context \\
+RapSheet \cite{rapsheet} & Alerts from a commercial EDR & Yes & --- & Temporal order of the stages \\
+Kairos \cite{kairos} & Audit logs & Yes & --- & Learned anomaly \\
+Sánchez-Zas et al. \cite{sanchezzas2023} & Sensor anomalies and intelligence & --- & --- & Risk level inferred by rules \\
+\hline
+\textbf{This work} & Records in OCSF and public Sigma rules & Yes & Yes & Visible factors: detection, stage, asset and path \\
+\hline
+\end{tabularx}
+\caption{Closely related work. \emph{Campaign}: groups the stages of an observed attack. \emph{Paths}: derives towards
+which assets it can advance. The dash indicates that it is not its objective.}
+\label{tab:relacionados}
+\end{table}
+
+The table compares scope, not accuracy: each system was evaluated on different data, and several are not public. The
+observation that motivates this work is that these components usually operate \textbf{decoupled from each other}.
+Detection does not consult the attack graph; the attack graph is built from static configuration and does not
+incorporate the evidence observed in real time; and prioritisation uses the severity of the rule or the shape of the
+attack, without considering which asset is affected or what is within its reach.
+
+The gap that this work aims to fill is therefore one of \textbf{integration}: building a correlation layer that links
+real-time sequence detection with structural reasoning over attack paths, and that produces from that union a
+justified and understandable prioritisation of incidents. Four specific contributions are pursued:
+
+\begin{enumerate}
+    \item A \textbf{reproducible pipeline} that normalises heterogeneous telemetry to a canonical schema and detects
+    on it multi-stage sequences aligned with ATT\&CK.
+    \item An \textbf{attack path reasoner} that incorporates, alongside the configuration and the vulnerabilities, the
+    evidence actually observed by the detection layer.
+    \item An \textbf{explainable prioritisation model} that breaks down each score into interpretable factors and
+    accompanies it with a readable justification.
+    \item An \textbf{integration of machine learning components} at the points where they provide capabilities that the
+    symbolic approach does not cover, maintaining explainability through symbolic verification of their proposals.
+\end{enumerate}

@@ -1,0 +1,133 @@
+\chapter{Introduction}
+\label{cap:introduccion}
+
+\section{Context and motivation}
+
+Over the last two decades, intrusion detection in corporate environments has evolved from
+signature analysis on network traffic to platforms that aggregate telemetry from many
+sources: firewalls, network detection systems, \textit{endpoint} agents, cloud services and
+application logs. That evolution has solved a problem of \textit{visibility}, but it has
+created another one of \textit{scale}.
+
+A medium-sized security operations centre (SOC) receives a daily volume of alerts that
+clearly exceeds its analysis capacity. The direct consequence is so-called \textbf{alert
+fatigue}: when the proportion of irrelevant warnings is high enough, analysts stop handling
+them individually and adopt discarding strategies that inevitably end up filtering out
+legitimate signals too. The problem is not only one of quantity, but also of \textbf{missing
+context}. An alert reporting that one process has accessed the memory of another does not say,
+on its own, whether that behaviour corresponds to a documented adversary technique, whether it
+has previously been observed in campaigns by a known actor, or which of the organisation's
+assets are compromised if the suspicion is confirmed.
+
+A second difficulty, structural in nature, adds to this situation. Targeted attacks do not
+manifest as isolated events but as \textbf{sequences of stages} chained over time. An
+adversary seeking privileged credentials first performs reconnaissance of the environment,
+then gains access to a host, loads the necessary tools, extracts the information and, often,
+covers their tracks. Each of those actions, considered separately, may be indistinguishable
+from legitimate administrative activity. It is the \textit{sequence}, not each individual
+event, that constitutes solid evidence of the attack. Detection systems that evaluate events
+independently are, by construction, unable to recognise that structure.
+
+The current threat landscape aggravates both problems. The sector's reference reports point
+to sustained growth in attacks assisted by artificial intelligence and to the consolidation of
+MITRE ATT\&CK \cite{mitre_attack} as the common language for describing adversary behaviour
+\cite{enisa2025}. There is therefore a clear need to \textbf{move from the isolated alert to
+the correlated, contextualised and prioritised incident}, which is precisely the scope of what
+is known as \textit{cyber situational awareness}.
+
+\section{Problem statement}
+
+The problem addressed by this work can be expressed as three chained questions:
+
+\begin{enumerate}
+    \item How can we automatically detect that a set of scattered events, coming from
+    heterogeneous sources, is actually a \textbf{coherent attack sequence} and not legitimate
+    activity?
+    \item Once detected, how can we determine the \textbf{real extent of the risk} that the
+    sequence poses to the organisation, depending on the assets it may end up compromising?
+    \item How can the result be presented so that the analyst can \textbf{trust the
+    prioritisation and understand its rationale}, instead of receiving an opaque score?
+\end{enumerate}
+
+The three questions share a cross-cutting requirement: the answer must be produced in useful
+time over a continuous data stream, not as the result of an \textit{a posteriori} analysis.
+
+\section{Objectives}
+
+\subsection{General objective}
+
+To design, implement and validate a data platform that detects multi-stage attacks in real
+time and prioritises the resulting incidents in an explainable way, integrating threat
+intelligence and reasoning over attack paths to support cyber situational awareness.
+
+\subsection{Specific objectives}
+
+\begin{enumerate}
+    \item \textbf{Ingest and normalise} heterogeneous network and operating system telemetry
+    into a common canonical schema, on a \textit{streaming} processing architecture.
+
+    \item \textbf{Detect multi-stage attack sequences} through complex event processing,
+    aligning detections with MITRE ATT\&CK tactics and techniques.
+
+    \item \textbf{Build and maintain an attack graph} that integrates assets, topology,
+    vulnerabilities and structured threat intelligence.
+
+    \item \textbf{Apply logical reasoning} over that graph to derive the feasible attack paths
+    towards the organisation's critical assets.
+
+    \item \textbf{Prioritise incidents in an explainable way}, combining the confidence of the
+    detection, the severity of the stage reached, the criticality of the affected asset and
+    its proximity along a derived attack path.
+
+    \item \textbf{Validate the system quantitatively} on datasets labelled with MITRE ATT\&CK,
+    and provide a reproducible deployment.
+\end{enumerate}
+
+\section{Working methodology}
+
+Development follows an \textbf{incremental, phase-based} approach, in which each phase produces
+a working and verifiable system before the next one is tackled. This decision responds to two
+practical considerations: on the one hand, it guarantees that a demonstrable version exists at
+any point in the project; on the other, it allows the riskiest technical hypotheses to be
+validated early, before investing effort in an architecture that could prove unfeasible.
+
+Each component is validated on real data from documented attacks from the moment it is built,
+instead of postponing verification to a final testing phase. This principle proved its worth
+during development: several of the most relevant problems described in
+Chapter~\ref{cap:desarrollo} are silent errors that caused no failure at all and were only
+detected by inspecting the consistency of the intermediate results.
+
+All relevant architectural decisions have been recorded continuously together with their
+justification and the alternatives discarded, a practice that forms the basis of the section on
+design decisions in this document.
+
+\section{Document structure}
+
+The rest of the document is organised as follows:
+
+\begin{itemize}
+    \item \textbf{Chapter~\ref{cap:estadoarte}} reviews the state of the art: the models and
+    standards on which the work relies (ATT\&CK, OCSF, STIX, Sigma), sequence detection
+    techniques, attack graphs and logical reasoning applied to security, and related work,
+    identifying the gap this work aims to fill.
+
+    \item \textbf{Chapter~\ref{cap:desarrollo}} describes the requirements analysis, the
+    proposed architecture, the design decisions adopted and the implementation of each of the
+    system's components.
+
+    \item \textbf{Chapter~\ref{cap:resultados}} presents the evaluation protocol, the
+    experiments carried out and the analysis of the results obtained against the established
+    baselines.
+
+    \item \textbf{Chapter~\ref{cap:conclusiones}} gathers the conclusions of the work and the
+    lines of continuation identified.
+
+\end{itemize}
+
+The appendices contain the supplementary material that does not count towards the length of the
+main body: the ethical, social, economic and environmental aspects
+(Appendix~\ref{cap:aspectos}), the budget (Appendix~\ref{cap:presupuesto}), the specification
+of the campaign schema (Appendix~\ref{anx:esquema}), the implementation of the patterns in
+Flink SQL (Appendix~\ref{anx:patrones}), the environment and the reproduction of the
+experiments (Appendix~\ref{anx:reproducibilidad}) and the licences of the components used
+(Appendix~\ref{anx:licencias}).

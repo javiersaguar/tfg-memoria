@@ -1,0 +1,78 @@
+\chapter{Review of the false positives of Pillar A}
+\label{anx:revision-fp}
+
+This appendix records the manual review of the 22 campaigns that the first measurement marked as candidate false positives
+(Section~\ref{sec:pilarA-evaluacion}). A campaign is a candidate when its pattern is not expected according to the ground truth of its
+dataset. Each one was classified from the rules and processes of its evidence:
+\begin{itemize}
+    \item \textbf{V}: real attack activity that the data sheet of the capture does not list. It becomes a true positive.
+    \item \textbf{M}: real attack recognised with the wrong pattern. It is a false positive due to pattern confusion.
+    \item \textbf{R}: the stage that completes the pattern comes from operating system noise. It is a benign false positive.
+\end{itemize}
+
+\section*{Rules that cause the errors}
+
+The confirmed false positives are concentrated in four Sigma rules:
+\begin{enumerate}
+    \item \textit{Potential Credential Dumping Activity Via LSASS}. It fires when \texttt{csrss.exe} or \texttt{wininit.exe} open LSASS
+    with full permissions (\texttt{0x1fffff}) at start-up. It is behind the R cases of P1 and the noise campaign in APT29.
+    \item \textit{Uncommon Process Access Rights For Target Image}. It fires with \texttt{csrss.exe} and \texttt{cmd.exe}. Since it is
+    labelled as injection (\texttt{T1055.011}), it creates the escalation stage of the R cases of P3.
+    \item \textit{Suspicious SYSTEM User Process Creation}. It carries the labels \texttt{T1003} and \texttt{T1134}, so that remote
+    execution with SMBExec or PsExec is read both as credential theft and as escalation.
+    \item \textit{HackTool - Generic Process Access}. It recognises the tool, not the intention, and takes to P1 any process access by
+    PurpleSharp or SharpView.
+\end{enumerate}
+
+In all four, the ATT\&CK label describes what the activity \emph{could} be, not what it is in each case. The second version of the patterns
+will treat these rules specifically and will be measured separately. Table~\ref{tab:revision-fp} details the 22 cases.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|r|c|p{4.2cm}|X|c|}
+\hline
+\textbf{\#} & \textbf{Pattern} & \textbf{Capture} & \textbf{Decisive evidence} & \textbf{Cat.} \\
+\hline
+1 & P1 & Herpaderping with Mimikatz (no sheet) & Execution of Mimikatz (2 alerts) & V \\
+2 & P1 & Empire, registry Run keys & Export of a Winlogon key and opening of LSASS by \texttt{csrss}/\texttt{wininit} & R \\
+3 & P1 & Empire, elevated WMI subscription & Opening of LSASS by \texttt{csrss}/\texttt{wininit} and SYSTEM process & R \\
+4 & P1 & Empire, SMBExec & Processes launched as SYSTEM; the rule carries the \texttt{T1003} label & M \\
+5 & P1 & Empire, PsExec & Same as above & M \\
+6 & P1 & Covenant, remote PowerShell & \texttt{wsmprovhost} opens LSASS (12 alerts) & M \\
+7 & P1 & Mimikatz, Netlogon (Zerologon) & Mimikatz running and accessing processes & V \\
+8 & P1 & Empire, scheduled tasks & \textbf{Only} opening of LSASS by \texttt{csrss}/\texttt{wininit} & R \\
+9 & P1 & PurpleSharp, AD playbook & The tool accesses processes (18); credentials by \textit{kerberoasting} and spraying, not by dumping & M \\
+10 & P1 & PurpleSharp, PE injection & The tool accesses processes to inject (14) & M \\
+11 & P1 & Herpaderping with Mimikatz & Execution of Mimikatz (2 alerts) & V \\
+12 & P1 & SharpView & The tool accesses processes (23); it is discovery & M \\
+13 & P3 & Empire, PSInject & Connections of the injected \texttt{notepad} and the agent's PowerShell & V (doubtful) \\
+14 & P3 & Empire, SMBExec & Service installation read as persistence and SYSTEM process as escalation & M \\
+15 & P3 & Empire, PsExec & Same as above; P2 does not fire on this capture & M \\
+16 & P3 & UAC bypass with FodHelper & A single technique spread over three tactic labels & M \\
+17 & P3 & Covenant, DCOM with DLL hijacking & Lateral movement; P2 does fire & M \\
+18 & P3 & WMIC with remote XSL & Escalation only through unusual access by \texttt{csrss} & R \\
+19 & P3 & Control Panel execution & Escalation only through unusual access by \texttt{cmd}/\texttt{csrss} & R \\
+20 & P3 & Execution with CMSTP & UAC bypass with CMSTP (real escalation) and account discovery & V \\
+21 & P3 & HTA application with Mshta & Real persistence; escalation through unusual access by \texttt{cmd}/\texttt{csrss} & R \\
+22 & P3 & Exchange ProxyLogon & SYSTEM process after remote execution and account discovery & V \\
+\hline
+\end{tabularx}
+\caption{Classification of the candidate false positives: 6 V, 10 M and 6 R.}
+\label{tab:revision-fp}
+\end{table}
+
+\section*{False campaigns outside the 22 candidates}
+
+There are three more, in patterns that were expected and that for this reason were not candidates:
+\begin{itemize}
+    \item \textbf{P1 in APT29 (R)}: only the two start-up alerts of \texttt{csrss} and \texttt{wininit}.
+    \item \textbf{P1 in the Mimikatz capture (M)}: the script \texttt{gatherNetworkInfo.vbs} runs \texttt{reg export}
+    only twice, on Winlogon and wireless network keys. The rule fires because of the names of the keys. Two seconds earlier, another rule identifies it as
+    reconnaissance.
+    \item \textbf{P1 on NASHUA, APT29 (M)}: a remote \texttt{Get-Process} over WinRM. The \texttt{wsmprovhost.exe} process opens 120 processes in
+    one second, once each and with the same permission (\texttt{0x1f3fff}), and LSASS is one of them, as in case 6. The supposed clean-up is
+    Windows Explorer deleting a registry key almost five minutes later. The emulation plan does not include credential theft on that host. P2 does
+    detect the jump, and its campaign is real.
+\end{itemize}
+In total, 19 of the 55 campaigns are false: 12 M and 7 R.

@@ -1,0 +1,225 @@
+\chapter{Details of the ML-2 evaluation}
+\label{anx:ml2}
+
+This appendix completes Section~\ref{sec:ml2} with the construction of the dataset, the training configuration, the full results and
+the manual review of false positives.
+
+\section{Dataset}
+
+Each technique mention marked in an AnnoCTR sentence is paired, in order, with its link to ATT\&CK in the same report. 3,374 of 3,375
+mentions match. The identifiers are normalised to the current parent technique of v19.2: 30 revoked ones are translated and 18 from ATT\&CK
+Mobile or unknown are discarded. The 280 unannotated AnnoCTR reports are not used.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|r|}
+\hline
+\textbf{Split} & \textbf{Reports} & \textbf{Sentences} & \textbf{Sentences with technique} \\
+\hline
+Training & 70 & 7,570 & 1,499 \\
+Development & 16 & 1,550 & 335 \\
+Test & 34 & 3,059 & 754 \\
+\hline
+\end{tabular}
+\caption{AnnoCTR splits, as published.}
+\end{table}
+
+\section{Training configuration}
+
+Both models are fine-tuned with the same configuration: multi-label classification with binary cross-entropy loss, AdamW (learning rate
+$3\cdot10^{-5}$, decay 0.01, 10\,\% linear warm-up), batches of 32 sentences of up to 128 \textit{tokens}, 8 epochs, \texttt{bfloat16} mixed
+precision and gradient clipping at 1. At each epoch, the F1 per sentence is computed on development for 18 thresholds (from 0.05 to 0.90) and the
+best combination of epoch and threshold is kept. The epochs chosen range from 4 to 7 and the thresholds from 0.10 to 0.25. The environment is
+Python 3.12 with PyTorch 2.11 (CUDA 12.8) and Transformers 5.20 on an RTX~5070 with 8\,GB.
+
+\section{Full results}
+
+\begin{table}[H]
+\centering
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\textbf{System (test)} & \textbf{Sentence P} & \textbf{Sentence R} & \textbf{Sentence F1} & \textbf{Macro F1} & \textbf{Report F1} \\
+\hline
+Unpruned dictionary & 0.203 & 0.219 & 0.211 & 0.325 & 0.391 \\
+Pruned dictionary & 0.720 & 0.214 & 0.330 & 0.349 & 0.490 \\
+ModernBERT-base & 0.568 & 0.480 & 0.519 $\pm$ 0.010 & 0.262 & 0.620 $\pm$ 0.041 \\
+SecureBERT 2.0 & 0.612 & 0.506 & 0.553 $\pm$ 0.019 & 0.301 & 0.670 $\pm$ 0.026 \\
+\hline
+\end{tabular}%
+}
+\caption{Results on test, with mean and deviation of three seeds.}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Comparison (test)} & \textbf{Diff. sentence F1 [95\,\% CI]} & \textbf{Diff. report F1 [95\,\% CI]} \\
+\hline
+SecureBERT 2.0 $-$ ModernBERT & +0.034 [+0.011, +0.058] & +0.050 [+0.027, +0.073] \\
+SecureBERT 2.0 $-$ dictionary & +0.223 [+0.132, +0.329] & +0.179 [+0.071, +0.317] \\
+ModernBERT $-$ dictionary & +0.189 [+0.092, +0.295] & +0.130 [+0.020, +0.267] \\
+\hline
+\end{tabular}%
+}
+\caption{Differences with paired resampling by report (10,000 samples).}
+\end{table}
+
+\section{Decision on the combination}
+
+\textbf{Rules, fixed before running the cross-validation:}
+\begin{itemize}
+    \item five folds by report over the 86 for training and development;
+    \item SecureBERT~2.0 with the median epoch and threshold of the previous training runs (7 and 0.20), without choosing anything within each round;
+    \item the pruning of the dictionary and the cut-off for a ``rare technique'' are computed only with the training folds of each round;
+    \item the combination is adopted only if it improves and the resampling gives less than 5\,\% of null or negative differences.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\textbf{Variant (86 reports)} & \textbf{Sentence F1} & \textbf{Macro F1} & \textbf{R explicit} & \textbf{R implicit} & \textbf{Report F1} \\
+\hline
+Dictionary & 0.249 & 0.278 & 0.327 & 0.096 & 0.479 \\
+Model & 0.481 & 0.206 & 0.600 & 0.360 & 0.620 \\
+Model $\cup$ dictionary on techniques with $<$20 sentences & 0.509 & 0.373 & 0.717 & 0.372 & 0.690 \\
+\textbf{Model $\cup$ dictionary} & \textbf{0.520} & \textbf{0.382} & \textbf{0.771} & \textbf{0.387} & \textbf{0.695} \\
+\hline
+\end{tabular}%
+}
+\caption{Cross-validation by report. Union against model: +0.040 in F1 per sentence [+0.020, +0.060] and +0.076 per report [+0.042, +0.109].}
+\end{table}
+
+On development, the dictionary obtains an F1 per sentence of 0.12, against 0.33 on test and 0.25 in the cross-validation. Development has 24\,\% of explicit
+mentions and test 34\,\%.
+
+\section{Errors by frequency}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|c|c|}
+\hline
+\textbf{Training sentences} & \textbf{Techniques} & \textbf{Mean F1, model} & \textbf{Mean F1, dictionary} \\
+\hline
+5--9 & 16 & 0.120 & 0.349 \\
+10--19 & 13 & 0.247 & 0.472 \\
+20--49 & 13 & 0.466 & 0.294 \\
+50 or more & 7 & 0.558 & 0.222 \\
+\hline
+\end{tabular}
+\caption{F1 by technique according to its frequency in training (SecureBERT~2.0, three seeds).}
+\end{table}
+
+The model's most frequent confusions are between neighbouring techniques in the same chain: command interpreter with \textit{phishing}, tool transfer with
+interpreter, user execution with \textit{phishing}, and data encoding with obfuscation or with encrypted channel.
+
+\section{Manual review of false positives}
+
+A fixed random sample of 60 of the 270 false positives of the adopted system on test (one seed) was reviewed, in three classes:
+\begin{itemize}
+    \item \textbf{H, annotation gap:} the sentence describes or names the technique and AnnoCTR did not annotate it;
+    \item \textbf{D, doubtful:} it is only correct with the context of the report, or the technique is a neighbour of the annotated one;
+    \item \textbf{E, error:} the sentence does not describe the technique.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|r|r|}
+\hline
+\textbf{Class} & \textbf{Total} & \textbf{From the model} & \textbf{From the dictionary} \\
+\hline
+H & 25 (42\,\%, 95\,\% CI 30--54\,\%) & 16 & 9 \\
+D & 10 (17\,\%) & 10 & 0 \\
+E & 25 (42\,\%) & 18 & 7 \\
+\hline
+\end{tabular}
+\caption{Classification of the sample of false positives.}
+\end{table}
+
+Counting class H as correct, precision per sentence goes from 0.61 to 0.77 (0.73--0.82); with class D, to 0.84. Recall does not change, because the review does not
+look for techniques that the system does not see either. The typical gaps are rows of ATT\&CK tables and techniques named in lists, tool downloads, macro activation
+and literal PowerShell or \texttt{rundll32} commands. The dictionary's errors come from generic sub-technique names that survived the pruning, such as ``Web Services''
+or ``Exploits''. The measured precision is reported as official and the corrected one as an estimate.
+
+\section{APT29 profile}
+
+From the six Microsoft reports, the sections on mitigation, detection, hunting queries, products and indicators are discarded, as is everything that follows
+``Related posts''. 683 analysis sentences remain. The publisher's own ``MITRE ATT\&CK techniques observed'' tables are excluded from the main profile, because they partly
+feed the group's page.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|c|c|c|}
+\hline
+\textbf{System} & \textbf{Techniques} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} \\
+\hline
+Dictionary & 12 & 0.92 & 0.33 & 0.49 \\
+SecureBERT 2.0 & 16 & 0.81 & 0.39 & 0.53 $\pm$ 0.09 \\
+\textbf{SecureBERT 2.0 $\cup$ dictionary} & 24 & 0.83 & 0.60 & 0.69 $\pm$ 0.05 \\
+\hline
+\end{tabular}
+\caption{APT29 profile against the 33 techniques of G0016 and its campaigns that fit in the label space (techniques with at least one sentence).}
+\end{table}
+
+The model does not extract the supply chain compromise (\texttt{T1195}) from the SolarWinds report, despite having 20 training sentences; the dictionary does. In the STIX
+bundle, each technique of the profile is a \texttt{uses} relationship of G0016 with its confidence, the number of sentences and reports that support it, the method that
+extracted it and an evidence sentence. The confidence is the maximum probability of the model; when the technique is extracted only by the dictionary, 61 is used, its
+precision in the cross-validation.
+
+\section{Augmentation with ATT\&CK procedures}
+
+The 343 procedure sentences (189 of \texttt{T1003}, 74 of \texttt{T1548} and 80 of \texttt{T1569}) come from the use relationships of ATT\&CK v19.2, without those of APT29 or
+its campaigns. They only enter the training of each round and are never predicted. Both arms use the same five folds, seeds, epoch, threshold and pruned dictionary, so only
+the model changes. The arm without augmentation exactly reproduces the adopted cross-validation.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\textbf{System (86 reports, 59 techniques)} & \textbf{Sent. F1} & \textbf{P} & \textbf{R} & \textbf{Macro F1} & \textbf{Report F1} \\
+\hline
+Model & 0.481 & 0.585 & 0.408 & 0.206 & 0.620 \\
+Model $\cup$ dictionary & 0.520 & 0.569 & 0.480 & 0.382 & 0.695 \\
+Augmented model & 0.470 & 0.615 & 0.380 & 0.199 & 0.607 \\
+\textbf{Augmented model $\cup$ dictionary} & \textbf{0.518} & \textbf{0.593} & \textbf{0.460} & \textbf{0.382} & \textbf{0.700} \\
+\hline
+\end{tabular}
+\caption{Cross-validation of the augmentation. Difference between the unions: $-0.002$ per sentence [$-0.018$, $+0.013$] and $+0.005$ per report [$-0.012$, $+0.022$].}
+\end{table}
+
+The augmented model gains precision and loses some recall, with no significant difference ($-0.011$ per sentence), and the dictionary makes up for it in the union. The APT29
+profile regenerated with the augmented system has 22 techniques: \texttt{T1548} comes in and \texttt{T1055} goes out, and the F1 against G0016 and its campaigns goes from 0.655 to
+0.667, with precision 0.86.
+
+\section{Profiles of the other actors}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|l|r|r|r|c|c|c|}
+\hline
+\textbf{Microsoft name} & \textbf{ATT\&CK group} & \textbf{Techniques} & \textbf{Page} & \textbf{Hits} & \textbf{P} & \textbf{R} & \textbf{F1} \\
+\hline
+Forest Blizzard & G0007 APT28 & 8 & 33 & 5 & 0.63 & 0.15 & 0.24 \\
+Mint Sandstorm & G0059 Magic Hound & 8 & 35 & 6 & 0.75 & 0.17 & 0.28 \\
+Peach Sandstorm & G0064 APT33 & 4 & 18 & 2 & 0.50 & 0.11 & 0.18 \\
+Octo Tempest & G1015 Scattered Spider & 5 & 26 & 4 & 0.80 & 0.15 & 0.26 \\
+Volt Typhoon & G1017 Volt Typhoon & 9 & 35 & 7 & 0.78 & 0.20 & 0.32 \\
+Storm-1811 & G1046 Storm-1811 & 8 & 14 & 5 & 0.63 & 0.36 & 0.45 \\
+Storm-0501 & G1053 Storm-0501 & 9 & 18 & 9 & 1.00 & 0.50 & 0.67 \\
+\hline
+\end{tabular}
+\caption{Profile extracted from one report against the group's page with its campaigns, within the space of 62 techniques.}
+\end{table}
+
+The less documented actors have shorter pages, and a single report covers a larger part of them. Storm-0558, which has no group in ATT\&CK, and the report on human-operated
+ransomware, which deals with several actors, enter the graph only as reports. The circularity of APT29 is repeated here: the ATT\&CK pages partly cite these same reports.

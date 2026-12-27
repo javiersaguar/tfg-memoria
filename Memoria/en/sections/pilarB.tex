@@ -1,0 +1,160 @@
+\section{Pillar B: reasoned attack graph}
+\label{sec:pilarB}
+
+Pillar~A says what has happened. Pillar~B answers what the analyst asks next: \textbf{where the adversary can get to from there, by
+which path and with what justification}. To do so, it gathers in a graph what is known about the network and the threats, derives
+the attack paths on it with a logic engine and lets a model propose techniques that the logic checks.
+
+\subsection{Graph with provenance}
+
+The graph lives in Neo4j, and each node and each relationship declares where it comes from:
+\begin{itemize}
+    \item \textbf{Knowledge}: ATT\&CK, the indicators and the ML-2 profiles (Section~\ref{sec:cti-impl}).
+    \item \textbf{Observed or inferred}: the inventory, extracted from the telemetry itself. The hosts and their addresses come from
+    Sysmon connections; the users and their sessions, from logons; who is an administrator and where, from special privilege
+    assignment; and the campaigns, from Pillar~A, linked to their hosts and to their ATT\&CK techniques. What is inferred follows eight
+    written rules (Appendix~\ref{anx:pilarB}).
+    \item \textbf{Synthetic}: what the events do not carry. These are three vulnerabilities, four assets with their criticality and the
+    adversary's position.
+    \item \textbf{Derived}: what the reasoner concludes.
+\end{itemize}
+
+The synthetic layer is minimal and is governed by two rules so that it is not mere decoration. The figures of each vulnerability are
+real: the CVSS from NVD, the EPSS exploitation probability \cite{epss} and the CISA catalogue of exploited vulnerabilities. And a remote
+access vulnerability is only assigned to a service that \textbf{was observed} in that scenario.
+
+The inventory showed that the two days of APT29 are two different set-ups of the laboratory: the same hosts and addresses, but another
+domain and other users. Each day is therefore a scenario of its own, and that makes it possible to repeat the discipline of
+Section~\ref{sec:validacion-externa}: \textbf{the rules are designed with the first day and validated with the second}.
+
+\subsection{Reasoning in Datalog}
+
+The paths are derived with Soufflé \cite{souffle}, following the MulVAL approach \cite{mulval}: facts, interaction rules and reachable
+states. There are three states: the adversary executes code on a host with a certain privilege, has the credentials of an account or
+controls the domain. The twelve rules cover initial access, local escalation, credential theft, lateral movement, remote exploitation and
+domain control. There are two differences from MulVAL:
+\begin{itemize}
+    \item \textbf{The facts come from what was observed}, not from a scanner or from the firewall configuration. An observed connection
+    proves that the path exists. Within the same subnet it is assumed that there is no filtering, and that assumption is marked in each step
+    that uses it.
+    \item \textbf{Reinforcement by evidence}: each application of a rule can be confirmed by a campaign of Pillar~A. A detected escalation
+    confirms the escalation rule on that host, and a detected lateral movement confirms the corresponding rule between those two hosts. The
+    path thus distinguishes what has been seen from what is only possible.
+\end{itemize}
+
+The output is the complete derivation graph. A rule needs \emph{all} its preconditions, and a state is reached with \emph{any} of the rules
+that conclude it. A \textbf{path} is a proof: the set of rule applications that leads from the adversary to the asset with all the
+preconditions demonstrated. It is chosen with the generalisation of Dijkstra to this type of graph \cite{knuth1977}. For each asset, the path
+best supported by evidence and the shortest one are stored, each with its trace: rule, facts, provenance and evidence of each step, and the
+fingerprint of the rules that derived it. This is what the traceability requirement demands.
+
+\medskip\noindent\textbf{Validation.} With the rules frozen after the first day, the second gave a mixed result
+(Table~\ref{tab:pilarB-validacion}): they did not explain the two lateral movements.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|c|r|r|c|}
+\hline
+\textbf{Scenario} & \textbf{Rules} & \textbf{Applications} & \textbf{Confirmed} & \textbf{Campaigns explained} \\
+\hline
+Day 1 (design) & v1 & 32 & 7 & 4 of 4 \\
+Day 2 (validation) & v1 & 16 & 3 & \textbf{3 of 6} \\
+Day 1 & v2 & 33 & 7 & 4 of 4 \\
+Day 2 & v2 & 43 & 15 & 6 of 6 \\
+\hline
+\end{tabular}
+\caption{Reasoner rules against the detected campaigns. v1 was designed with day 1 only.}
+\label{tab:pilarB-validacion}
+\end{table}
+
+The cause was not in the rules, but in the facts. The adversary uses an account that had been working on the host since before the capture
+started, and the inventory only counted the logons recorded during it. The first correction considered, deducing the credentials from a network
+logon, made the figures match with the wrong account, and was discarded before being implemented. The second version adds to the inventory the
+sessions opened before the capture (an account that creates processes without having logged on) and, to the reasoner, the dump of the directory
+from the domain controller. With it, the best supported path of the second day is the real chain, \textbf{six steps and all six confirmed}:
+\begin{enumerate}
+    \item access to the first workstation;
+    \item escalation;
+    \item theft of the credentials of the account with an open session;
+    \item jump to the domain controller with that account;
+    \item dump of the directory;
+    \item jump to a third host with the administrator account obtained.
+\end{enumerate}
+In addition to what happened, the reasoner derives what is possible: control of the domain in three steps through a vulnerability of the
+controller, marked as not observed and supported by a synthetic fact.
+
+v2 was adjusted after seeing the second day, and there is no third scenario on which to validate it. \textbf{The reference figure for how the rules
+generalise is the 3 of 6 of v1.}
+
+The reasoner takes the campaigns as the detector gives them. One of the four of the first day, the credential theft on NASHUA, is false
+(Section~\ref{sec:pilarA-evaluacion}), and with it one of the seven confirmed applications. The other three are real, and the confirmed path to
+that host does not depend on it.
+
+\subsection{Graph analytics}
+
+On the observed network, the domain controller is the most central node on both days, and the entry host, the second transit point. More useful to
+the defender is the derivation graph, which has 51 and 63 nodes. For each state, it is computed exactly which assets stop being reachable if it is
+denied to the adversary, and control of the domain turns out to be the main bottleneck.
+
+Generic graph analytics (GDS) serves here as a contrast, with two limits that were measured. Betweenness centrality overestimates states that have
+alternatives. And the lowest-cost path, with weights derived from EPSS, \textbf{is a valid attack in only 5 of the 8 cases}: it treats the graph as an
+ordinary one and considers reachable a rule that is missing a precondition. That is why the paths are extracted with the proof search described.
+
+\subsection{Technique prediction and neurosymbolic loop (ML-3)}
+\label{sec:ml3}
+
+The network in the corpus has four hosts, and nothing can be trained on it. Learning is posed where there are data, the ATT\&CK graph: 227 groups and
+campaigns with their 4,704 use relationships to 222 techniques. \textbf{Task}: given the techniques already observed of an actor, rank the others by how
+likely it is that the actor also uses them.
+
+\medskip\noindent\textbf{Protocol}, fixed before training. Evaluation is by hiding edges: 30\,\% of the techniques of each actor are hidden and it is
+measured whether the system recovers them. The split into five folds is made by families, a group together with the campaigns attributed to it, because they
+share techniques, and the evaluated actor is never in training. It is compared with three baselines: the popularity of each technique, the co-occurrence
+between techniques and the vote of the most similar actors. The models are the FastRP structural \textit{embeddings} \cite{fastrp} from GDS and a system that
+combines all the scores with a logistic regression (Table~\ref{tab:ml3}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{System} & \textbf{Recall at 10} & \textbf{MRR} & \textbf{MAP} & \textbf{AUC} \\
+\hline
+Popularity & 0.382 & 0.610 & 0.319 & 0.863 \\
+Co-occurrence between techniques & 0.412 & 0.670 & 0.358 & 0.872 \\
+\textbf{Most similar actors} & 0.415 & \textbf{0.691} & 0.372 & 0.864 \\
+FastRP & 0.336 & 0.598 & 0.287 & 0.830 \\
+Combined & 0.424 & 0.679 & 0.372 & 0.878 \\
+\hline
+\end{tabular}
+\caption{Technique prediction on ATT\&CK (202 actors, cross-validation by family).}
+\label{tab:ml3}
+\end{table}
+
+\textbf{The result is negative for the learned models.} FastRP falls below even popularity, and the combined system does not outperform the best baseline
+($-0.012$ in MRR, with an interval of [$-0.024$, $+0.001$]). Looking at what was observed does help: the most similar actors improve on popularity by $+0.081$
+[$+0.048$, $+0.113$]. But popularity alone already reaches an AUC of 0.86, because a few generic techniques are used by almost everyone. This is consistent with
+the negative result of Section~\ref{sec:ml2} on the similarity between campaigns and actors. By the rule fixed beforehand, the system adopted is that of the most
+similar actors.
+
+\medskip\noindent\textbf{Neurosymbolic loop.} After each detected campaign, the model proposes techniques, and the reasoner gives the steps that are \emph{feasible at
+that moment}: the rules not yet confirmed whose preconditions are already met. A technique is only presented if some feasible rule performs it, and it is indicated on
+which host or with which account. Nothing reaches the analyst without its derivation. Going through the two scenarios in the order in which their campaigns were
+detected (eight transitions, a case study):
+\begin{itemize}
+    \item \textbf{The real next step was among the feasible ones in 6 of 8 transitions.} The other two are repetitions that do not change the adversary's state, and one is
+    the false campaign on NASHUA: without it, it is 6 of 7.
+    \item The model, alone, predicts that step badly: when the technique was new it had it in positions 43, 18 and 151 of 222. After verification it is in positions 2, 2
+    and 4, but among three or four feasible options.
+    \item Of the model's first ten proposals, almost nine do not correspond to any rule. They are discovery or collection techniques, which the reasoner does not model.
+\end{itemize}
+The loop works and keeps its guarantee, but \textbf{in this corpus the value comes from the symbolic part}: it is the reasoner that narrows 222 techniques down to a handful
+of steps located in the network. The learned part contributes little with the data available, and it is reported as such.
+
+\subsection{Orchestration}
+\label{sec:orquestacion}
+
+The full cycle (inventory, synthetic layer, facts, paths and analytics) is rebuilt for a scenario with a single command and in seconds. Dagster wraps it without adding
+logic: a sensor relaunches it when Pillar~A leaves new campaigns, and a daily task marks the expired indicators according to their type. The latter is the idea taken from
+OpenCTI in Section~\ref{sec:cti-impl}, and at the date of the measurement it affects 29,810 of the 135,737 indicators.
