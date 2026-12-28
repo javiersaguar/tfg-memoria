@@ -2620,3 +2620,18 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Pendiente de Javier.** La sesión de laboratorio con PowerShell normal, después del MVP.
 - **Siguiente paso.** E0.1, fijar la v4 y construir el banco de pruebas, cuando Javier lo diga.
 - **Archivos tocados (código).** `detection/v4/xml_windows.py` y `scripts/atlasv2_parte.py`, `scripts/evtx_cabecera.py` (nuevos), `detection/v4/winlogbeat.py`, `docs/datos-en-disco.md`, `docs/e3-datos-y-modelos.md`, `docs/e3-deteccion-mixta.md`, `docs/plan-extras.md`. Commit `18c8986`.
+
+### 2026-12-28 — E0.1: la v4 queda fijada y un marcador compara cualquier cambio con ella
+
+- **Hecho.** Una sola orden mide acciones de APT29, campañas, ruido en COMISET y DEDALE y velocidad, y dice qué empeora. También apaga reglas: es el banco de pruebas de E3. Guía en `docs/v4-marcador.md`.
+- **Versiones etiquetadas.** `v2.0` en los dos repositorios y `v4.0` en el del código. Las medidas de la v4 están en `data/marcador/v4.0`, con la huella de cada fichero.
+- **Se mide solo lo que cambia.** Apagar una regla tarda unos 2 minutos y añadir una, unos 7. En DEDALE se saltan los registros que ninguna regla mira: cuenta lo mismo.
+- **Comprobado.** Cambiando una regla por su copia salen iguales las 14.777 alertas, las señales y las 84 campañas. Midiendo todo desde cero, como si hubiera cambiado el motor, también salen iguales las alertas, los eventos, las campañas y el ruido de las dos redes: 17 minutos.
+- **Corregido: el motor no se quedaba ciego.** De los 486 casos de ataque de prueba, en 191 otra regla avisaba en el mismo registro. Apagándolas también, en 252 sigue avisando de otra cosa en el mismo proceso. El examen de los modelos son los otros 234, de 61 huecos.
+- **Baja lo que se espera de los modelos.** Les llegaría entre el 61 % y el 69 % de esos casos, no entre el 74 % y el 83 %. Lo que recuperarían baja de 31–43 % a 25–36 %. Sigue siendo una estimación con cifras ajenas.
+- **Corregido: las capturas que nadie ve son 6,** no «unas 15». Era una estimación.
+- **Pruebas.** Pasan las 691 del proyecto, 12 de ellas nuevas.
+- **Límite.** Los casos en los que el registro no dice de qué proceso es, 62, se cuentan en el examen con esa duda.
+- **Pendiente de Javier.** Lo que ya había: el tope de ruido y la prueba final única de la detección mixta.
+- **Siguiente paso.** E1.10, que el motor mire también las órdenes ya limpias de disfraces, cuando Javier lo diga.
+- **Archivos tocados (código).** `eval/v4/marcador.py`, `eval/v4/test_marcador.py`, `eval/resultados/v4/referencia.json`, `eval/resultados/v4/huecos.json` y `docs/v4-marcador.md` (nuevos), `eval/v4/medir.py`, `detection/v4/motor.py`, `detection/v4/correlacion.py`, `docs/e3-deteccion-mixta.md`, `docs/e3-del-hueco-a-la-regla.md`, `docs/plan-extras.md`. Commit `6e971c7`.
