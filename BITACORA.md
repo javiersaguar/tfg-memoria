@@ -58,11 +58,11 @@
 - **Autoría (REGLA ESTRICTA):** todos los commits son exclusivamente de Javier Saguar <javisaguarantona@gmail.com>. **Ningún agente de IA debe figurar como autor ni co-autor**: prohibido añadir `Co-Authored-By`, "Generated with", "Assisted by" o cualquier atribución similar en mensajes de commit, PRs o código. Ninguna IA debe ejecutar `git commit`/`git push` de forma autónoma; los comandos se proponen y los ejecuta Javier. Guardián técnico: hook `.githooks/commit-msg` (activar tras clonar con `git config core.hooksPath .githooks`).
 
 ## 4. Estado actual
-> **A 27-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 medida entera, con dos reservas (APT3 y Splunk). La v3 se midió y no se adopta: **la v2 sigue siendo la validada**. Todo se comprueba con `./scripts/evaluar.sh`. Falta la revisión humana de 117 casos.
+> **A 28-12-2026:** **F1–F5 cerradas y F6 cerrada en su núcleo** (`scoring/`, `api/`; resultados en `scoring/model.md`). F7 medida entera, con dos reservas (APT3 y Splunk). La v3 se midió y no se adopta: **la v2 sigue siendo la validada**. Todo se comprueba con `./scripts/evaluar.sh`. Falta la revisión humana de 117 casos.
 > La herramienta se llama **Zenit**. F8: portal rehecho en cinco secciones con submenú, con **todas las pantallas leyendo la API** o su copia. Quedan el ensayo con los dispositivos de la defensa y el vídeo de respaldo. Memoria: 55 páginas de cuerpo de 60, con Resultados y Conclusiones escritos. **Sin huecos de redacción**: presupuesto y ética cerrados el 26-12. **Hay versión en inglés** (`Memoria/en/`), que se actualiza en el mismo commit. Presentación hecha, en versiones de 20 y 15 minutos (`presentacion/`).
 > **Desde F7 se trabaja paso a paso:** cada paso se propone, Javier lo aprueba y se revisa antes del siguiente.
 > **Objetivo:** MVP el **05-02-2027** (F6 + F7 + F8 en su núcleo, memoria completa y presentación). Plan en ROADMAP §5.
-> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. **Plan por bloques en `docs/plan-extras.md`** (código); cada paso se aprueba aparte. **E1.0** (`docs/v4-traduccion.md`), **el primer bloque de E1.4** (`docs/v4-reglas-propias.md`), **E1.1** (`docs/v4-aperturas.md`), **E1.2** (`docs/v4-reglas-publicas.md`), **E1.3** (`docs/v4-registros.md`) y **E1.6** (`docs/v4-sistema.md`) hechos y en `main`: la v4 detecta 25 de 51 acciones de APT29 con alerta y 32 contando señales, con 0,06 alertas por equipo y hora en COMISET y ninguna en DEDALE. Las reglas antiguas ya se miden como las nuevas. Funciona como servicio junto a la v2, con las mismas alertas que leyendo ficheros. El portal sigue con la v2. **Los datos en bruto están en el disco externo** (`docs/datos-en-disco.md`).
+> **Extras sin compromiso, después del MVP:** FB (Jev, agente detector y HydraDB), FC (aviso por correo), ML-4 y FA. Cada uno se documenta en un anexo propio. **Plan por bloques en `docs/plan-extras.md`** (código); cada paso se aprueba aparte. **E1.0** (`docs/v4-traduccion.md`), **E1.4 entero** (`docs/v4-reglas-propias.md`), **E1.1** (`docs/v4-aperturas.md`), **E1.2** (`docs/v4-reglas-publicas.md`), **E1.3** (`docs/v4-registros.md`) y **E1.6** (`docs/v4-sistema.md`) hechos y en `main`: la v4 detecta 38 de 51 acciones de APT29 con alerta (34 sin las reglas que solo se han visto en APT29) y 45 contando señales, con 0,06 alertas por equipo y hora en COMISET y ninguna en DEDALE. Las reglas antiguas ya se miden como las nuevas. Funciona como servicio junto a la v2, con las mismas alertas que leyendo ficheros, y en Kubernetes aguanta la carga que satura a la v2 (rama `feat/e5-v4`). El portal sigue con la v2. **Lo que hay que cerrar antes de la detección mixta (E3)** está en `docs/deteccion-mixta.md`, pendiente de aprobar. **Los datos en bruto están en el disco externo** (`docs/datos-en-disco.md`).
 > Lo que sigue es el estado de julio a octubre y se conserva como historia.
 
 - **Fase:** **F2 CERRADA** (30-07-2026, con pendientes reubicados y anotados en el roadmap). **F3 (Pilar A, CEP) arrancando por F3.1.**
@@ -2530,3 +2530,37 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Sin tocar.** Lo que hay sin guardar en `main` sobre la demo (D4), y las carpetas `tfg-fa-datasets` y `tfg-portal-v2`, que ya no tienen rama propia.
 - **Pruebas.** Pasan las 544 sobre `main`, y los 43 ficheros sellados de la v2 no han cambiado. E5 se puede fusionar después sin conflictos con lo que tiene hoy.
 - **Siguiente paso.** El segundo bloque de reglas propias (E1.4), en una rama nueva desde `main`. Pendiente de Javier.
+
+### 2026-12-28 — Segundo bloque de reglas propias (E1.4)
+
+- **Hecho.** Las otras once reglas propias, en la v4 y en `main`. **38 de 51 acciones de APT29 con alerta**, frente a 25, y **45 contando señales**, frente a 32. La v4 carga 2.871 reglas. La v2 y el portal no cambian.
+- **Cómo leer el 38.** Son 34 sin las cuatro acciones que solo dan reglas vistas en APT29, y 32 si tampoco se cuenta la regla confirmada con registros escritos a mano. Las once se han escrito mirando estas acciones: no es una cifra de generalización.
+- **Lo que no ha empeorado.** Mismo ruido (0,06 alertas por equipo y hora en COMISET y ninguna en DEDALE), las 53 campañas correctas y ninguna campaña nueva respecto a E1.3.
+- **Tres reglas son secuencias:** un fichero que llega y se instala como servicio, que llega y arranca como servicio, y una herramienta que se copia, se ejecuta y se borra. Usan el formato de Sigma y la memoria que ya tenía el servicio.
+- **Decisión.** Una regla que solo ha saltado en APT29 se carga si cumple lo demás, pero sus acciones se cuentan aparte. El plan era grabarlas en el laboratorio, y la máquina virtual ya no existe. Condiciones confirmadas en la rama antes de medir.
+- **Corrección.** e1 no estaba confirmada fuera de APT29, como decía la propuesta: aquellas 13 capturas eran programas borrando sus propios temporales.
+- **Límite.** El ruido de cuatro reglas (b1, b2, d2 y m1) está sin medir: ninguna captura normal trae esos registros de PowerShell y de servicios. Cambiar el nombre del fichero esquiva las tres secuencias.
+- **Pruebas.** Pasan las 677 del proyecto, y los 43 ficheros sellados de la v2 no han cambiado.
+- **Pendiente de Javier.** Revisar las 18 campañas que la v4 abre y la v2 no.
+- **Archivos tocados (código).** `detection/rules/`, `detection/v4/`, `eval/v4/`, `eval/resultados/v4/e1.4-2.json`, `docs/v4-reglas-propias.md`, `docs/plan-extras.md`.
+
+### 2026-12-28 — La v4 aguanta en Kubernetes la carga que satura a la v2
+
+- **Hecho.** Todo lo necesario para repetir con la v4 la prueba de carga de E5, en el mismo nodo y con los mismos registros que la v2. Está en la rama `feat/e5-v4`, que lleva dentro `main` y el estudio de E5.2d. Guía en `docs/e5-v4.md`.
+- **Cinco minutos de la hora 06, la misma entrada.** Llegan 1.605 registros por segundo. La v2 procesa 666 y tarda 423 segundos más en vaciar la cola. **La v4 procesa 1.602 y la vacía en 0,6 segundos**, con 1,3 núcleos en vez de 6,7.
+- **APT29 entero con el doble de actividad normal.** Procesa 3.202 de los 3.204 registros por segundo que le llegan. Una alerta de APT29 se puede consultar en 0,7 segundos de mediana y 2,4 como mucho. Salen las mismas alertas, señales y campañas que leyendo los ficheros.
+- **Encontrado.** Windows anota cada arranque en dos registros, y una secuencia avisa con el primero que llega. Con la carga, 4 de las 2.123 alertas citan el otro. Es el mismo hecho, y la comprobación ya lo tiene en cuenta.
+- **Límite.** Hay una corrida de cada prueba. Falta la hora entera, repetir tres veces para dar una mediana, y encontrar el límite de la v4.
+- **Estudio de E5.2d revisado.** Es del otro agente y está cerrado en `feat/e5-kubernetes` (`a3d2bba`). Las cifras salen de sus informes en bruto y no se pierde ninguna alerta. Todo es de la v2.
+- **Pruebas.** Pasan las del proyecto y las de Kubernetes, y las dos ramas entran en `main` sin choques.
+- **Archivos tocados (código).** `infra/k8s/v4.sh`, `infra/k8s/v4_informe.py`, `infra/k8s/v4_referencia.py`, `infra/k8s/zenit/v4/`, `infra/k8s/zenit/templates/v4.yaml`, `docs/e5-v4.md`.
+
+### 2026-12-28 — Qué cerrar antes de probar la detección mixta
+
+- **Hecho.** Plan de lo previo a combinar el motor con un modelo rápido y un agente revisor: diez puntos, en `docs/deteccion-mixta.md`. Es una propuesta. No se ha descargado ningún modelo ni creado ninguna clave. Cómo se mide cada pieza está en el protocolo de E3 (`docs/e3-deteccion-mixta.md`), del otro agente y aún sin guardar en `main`.
+- **Lo que más condiciona es con qué datos se decide.** APT29 ya casi no deja margen, y las capturas previstas son de Linux, que la v4 no lee. Se propone guardar las semanas 3 y 4 de DEDALE para una sola prueba final, con las reglas y los modelos a la vez.
+- **Medido.** Un equipo abre 14,7 procesos por hora en COMISET y 122,2 en DEDALE. Si el modelo los leyera todos, para no pasar del ruido de la v4 solo podría equivocarse en uno de cada 245 y uno de cada 2.000. Por eso se propone que lea solo los que ya tienen una señal o son raros.
+- **Orden propuesto.** Lo del motor (fijar la v4, rareza y riesgo, y las secuencias que faltan) hasta el 7 de enero. La revisión humana en enero. Los modelos, después del MVP.
+- **Pendiente de Javier.** Las cinco decisiones que están al final del plan.
+- **Siguiente paso.** Fijar la v4 y un comparador de una sola orden (E0.1). Pendiente de aprobación.
+- **Archivos tocados (código).** `docs/deteccion-mixta.md`, `docs/plan-extras.md`, `docs/v4-reglas-propias.md`.
