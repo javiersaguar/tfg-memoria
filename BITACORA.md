@@ -2605,3 +2605,18 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Para la próxima reunión con la tutora.** Una GPU de 24 GB o más para los modelos; un servidor de unos 32 núcleos y 1 TB, o tres máquinas virtuales, para las tandas largas de E5 y la escalabilidad; si se pueden instalar Docker y Kubernetes; y si ve bien comparar con Jev, que es cerrado.
 - **Siguiente paso.** E0.1, fijar la v4 y construir el banco de pruebas, cuando Javier lo diga.
 - **Archivos tocados (código).** `docs/e3-datos-y-modelos.md` (nuevo), `docs/e3-deteccion-mixta.md`, `docs/e3-del-hueco-a-la-regla.md`, `docs/plan-extras.md`, `docs/ROADMAP.md`, `docs/datos-en-disco.md`. Commit `b113fc8`.
+
+### 2026-12-28 — SOCBED, evtx-baseline y ATLASv2, descargados y legibles por la v4
+
+- **Hecho.** Descargados los tres conjuntos que pidió Javier, en el disco externo y comprobados. Los tres se leen con la v4. Guía en `docs/datos-en-disco.md`.
+- **ATLASv2, partido.** Son 12 GB y 172 abiertos, pero el 62 % son registros internos de Firefox. Se han sacado Sysmon, Security, alertas y etiquetas en una sola pasada, sin descomprimir el resto. Convertidos ocupan 0,53 GB. El original se guarda entero.
+- **Un solo lector** para el XML de Windows: sirve para ATLASv2, para lo que exporta el Visor de eventos y para cualquier `.evtx`. No ha hecho falta instalar nada.
+- **Corregido: el ruido de PowerShell sigue sin poder medirse.** SOCBED y evtx-baseline se recomendaron en parte para eso, y casi no lo traen: 7 guiones distintos el primero, 6 de ellos de preparar el laboratorio, y 109 el segundo. Hace falta una sesión propia con administración normal.
+- **Primer vistazo a ATLASv2, sin ajustar nada.** Con dos personas trabajando de verdad, la v4 da 48 alertas en 197 horas de Sysmon: 0,24 por equipo y hora, cuatro veces las de COMISET, todas de nivel medio. Parte viene de las herramientas del propio laboratorio. No es una medida, es un aviso.
+- **Trampas encontradas en los datos.** Los ficheros de ATLASv2 van del registro más nuevo al más antiguo y los de Sysmon normal se repiten entre sí. Algunos `.evtx` de evtx-baseline tienen la cabecera atrasada y Windows no ve sus registros. Las tres están resueltas.
+- **Arreglado en la v4.** El 4103 de PowerShell perdía su contenido al leerlo de Winlogbeat. DEDALE no trae PowerShell, así que ninguna medida anterior cambia.
+- **Sin abrir.** Las reglas no se han pasado por los días de ataque de ATLASv2 ni por los de SOCBED: pueden servir de prueba.
+- **Pruebas.** Pasan las 679 del proyecto, con dos nuevas: el lector de XML y la partición de ATLASv2.
+- **Pendiente de Javier.** La sesión de laboratorio con PowerShell normal, después del MVP.
+- **Siguiente paso.** E0.1, fijar la v4 y construir el banco de pruebas, cuando Javier lo diga.
+- **Archivos tocados (código).** `detection/v4/xml_windows.py` y `scripts/atlasv2_parte.py`, `scripts/evtx_cabecera.py` (nuevos), `detection/v4/winlogbeat.py`, `docs/datos-en-disco.md`, `docs/e3-datos-y-modelos.md`, `docs/e3-deteccion-mixta.md`, `docs/plan-extras.md`. Commit `18c8986`.
