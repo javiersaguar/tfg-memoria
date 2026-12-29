@@ -2635,3 +2635,18 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Pendiente de Javier.** Lo que ya había: el tope de ruido y la prueba final única de la detección mixta.
 - **Siguiente paso.** E1.10, que el motor mire también las órdenes ya limpias de disfraces, cuando Javier lo diga.
 - **Archivos tocados (código).** `eval/v4/marcador.py`, `eval/v4/test_marcador.py`, `eval/resultados/v4/referencia.json`, `eval/resultados/v4/huecos.json` y `docs/v4-marcador.md` (nuevos), `eval/v4/medir.py`, `detection/v4/motor.py`, `detection/v4/correlacion.py`, `docs/e3-deteccion-mixta.md`, `docs/e3-del-hueco-a-la-regla.md`, `docs/plan-extras.md`. Commit `6e971c7`.
+
+### 2026-12-29 — E1.10: el motor mira también las órdenes sin disfraces
+
+- **Hecho.** La v4 mira cada orden tal como llega y, además, sin comillas ni espacios de más, `^`, letras raras ni Base64, y con `-` y `/` cambiados. No usa modelos. Guía en `docs/v4-ordenes.md`.
+- **Solo añade.** Primero se mira la orden original, igual que antes. En la segunda pasada, una excepción de la regla se cumple con cualquiera de las formas: sin eso, los servicios normales de Windows daban 303 alertas falsas en COMISET.
+- **Resultado del examen.** De 1.209 órdenes de ataque con hasta tres disfraces, 392 pasaban sin ninguna alerta. Ahora no pasa ninguna. Cada disfraz se prueba solo con los programas que lo aceptan, según ArgFuscator.
+- **Medido todo otra vez.** 195 alertas más, todas en grabaciones de ataque. Siguen las 53 campañas correctas y entran 2 nuevas. El mismo ruido en COMISET y en DEDALE. Va un 5 % más despacio. En 14 de los 234 ataques de prueba ya avisa otra regla.
+- **APT29 sigue en 38 de 51.** Lo que falta no se arregla limpiando la orden.
+- **Dos campañas de APT29 se unen en una,** porque ahora se ve lo que pasa entre las dos.
+- **Quinto filtro.** Reconoce la orden con la que Python abre sus propios procesos, que es siempre la misma. En DEDALE quita 8.436 alertas del guion que imita a los usuarios.
+- **Pruebas.** Pasan las 723 del proyecto.
+- **Límite.** El examen mide los trucos publicados. No se deshacen variables, textos cortados ni opciones abreviadas de PowerShell.
+- **Pendiente de Javier.** Las 2 campañas nuevas se suman a las 18 de la revisión a ciegas de enero.
+- **Siguiente paso.** E3.0, la lista de huecos reales. Antes conviene fijar esta versión como `v4.1`: hasta entonces, cada medida tarda 20 minutos porque el motor ya no es el de la referencia.
+- **Archivos tocados (código).** `detection/v4/orden.py`, `detection/v4/test_orden.py`, `eval/v4/disfraces.py`, `eval/v4/test_disfraces.py`, `eval/resultados/v4/disfraces.json`, `detection/rules/filtros/python_multiproceso.yml` y `docs/v4-ordenes.md` (nuevos), `detection/v4/motor.py`, `detection/v4/test_motor.py`, `eval/v4/marcador.py`, `docs/v4-registros.md`, `docs/plan-extras.md`, `docs/e3-deteccion-mixta.md`, `docs/e3-del-hueco-a-la-regla.md`. Commit `384db42`.
