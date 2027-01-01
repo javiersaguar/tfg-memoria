@@ -2664,3 +2664,18 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Pruebas.** Pasan las 744 del proyecto, 21 de ellas nuevas. El motor de Windows no se ha tocado.
 - **Siguiente paso.** E2.3, los patrones P1 y P3 en Linux, y E2.5, CasinoLimit, cuando Javier lo diga.
 - **Archivos tocados (código).** `pipeline/normalize/auditd.py`, `pipeline/normalize/syslog.py`, `pipeline/normalize/test_linux.py`, `detection/linux/`, `eval/linux/`, `eval/reparto.py`, `eval/resultados/reparto-e4.csv` y `docs/v4-linux.md` (nuevos), `docs/plan-extras.md`, `docs/datos-en-disco.md`. Commit `5e58569`.
+
+### 2027-01-01 — E2.3 y E2.5: Linux con atacantes humanos, y P1 y P3 en Linux
+
+- **Hecho.** Las reglas de Linux, medidas con las 75 partidas de ajuste de CasinoLimit, y P1 y P3 pasados por CAM-LDS y por esas partidas. Guía en `docs/v4-linux.md`.
+- **Las reglas públicas ven poco.** De 2.218 acciones etiquetadas por personas, 205 tienen alguna alerta y solo 11 la de su técnica. Contando también lo que etiquetó un programa son 11 de 4.938.
+- **Qué falta.** Cambios de usuario con `su` y `sudo -i`, fallos para subir a administrador, túneles y cambios de contraseña o de grupo.
+- **Los patrones valen sin cambiar las consultas.** P3 da 4 campañas, pero solo una sale de una escalada real: las otras tres vienen de `getcap`. P1 da 5 al añadir una regla propia para `/etc/shadow`, y ninguna sin ella.
+- **El límite son las pruebas, no los patrones.** Hay escalada etiquetada en 46 partidas y a P3 solo le llegan 4 pruebas de escalada.
+- **Una regla propia.** La de leer `/etc/shadow`, hecha mirando CAM-LDS: ahí su acierto no demuestra nada.
+- **Comprobado.** Las campañas de Flink coinciden con un cálculo aparte en Python. El motor de Linux descarta antes las reglas que no pueden saltar y va 14 veces más rápido, con las mismas 9.725 alertas en la prueba.
+- **Sin abrir.** Las 65 partidas de evaluación, el escenario 3 de CAM-LDS y AttackMate.
+- **Acceso remoto.** Guiones y guía en el disco, `TFG-migracion/remoto`, para usar este equipo desde el otro portátil. Falta que Javier entre en Tailscale en los dos y autorice la clave.
+- **Pruebas.** Pasan las 759 del proyecto, 15 de ellas nuevas.
+- **Siguiente paso.** E2.6, reglas de escalada, credenciales y túneles con las 75 partidas de ajuste, cuando Javier lo diga.
+- **Archivos tocados (código).** `eval/linux/casino.py`, `eval/linux/patrones.py`, `eval/linux/test_linux_casino.py` y `detection/rules/linux/` (nuevos), `detection/linux/motor.py`, `eval/linux/medir.py`, `docs/v4-linux.md`, `docs/plan-extras.md`. Commit `d20e60f`.
