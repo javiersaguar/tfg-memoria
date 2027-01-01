@@ -2679,3 +2679,13 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Pruebas.** Pasan las 759 del proyecto, 15 de ellas nuevas.
 - **Siguiente paso.** E2.6, reglas de escalada, credenciales y túneles con las 75 partidas de ajuste, cuando Javier lo diga.
 - **Archivos tocados (código).** `eval/linux/casino.py`, `eval/linux/patrones.py`, `eval/linux/test_linux_casino.py` y `detection/rules/linux/` (nuevos), `detection/linux/motor.py`, `eval/linux/medir.py`, `docs/v4-linux.md`, `docs/plan-extras.md`. Commit `d20e60f`.
+
+### 2027-01-01 — E2.6: detección en Linux y método para integrar datos nuevos
+- **Hecho:** lector de auditd corregido, lectores de Sysmon para Linux y Tracee, 63 reglas propias de Linux y un diagnóstico que sirve para
+  cualquier conjunto (`eval/embudo.py`). El método está en `docs/integrar-datos.md`.
+- **Resultado:** en CasinoLimit, las acciones con alerta de su técnica pasan de 13 a 178 de 2.218 (4 a 115 en ajuste, 9 a 63 en comprobación). En
+  Tracee, sin mirar y medido una vez, de 5 a 37 de 205. P3 pasa de 3 a 27 partidas; P1, de 0 a 30.
+- **Corrección:** el lector partía los sucesos muy entrelazados. Los 27,3 millones de sucesos publicados antes son 21,9 millones.
+- **Problemas:** 24 de las 27 partidas de P3 son el mismo fallo del núcleo. La comprobación de CasinoLimit no es del todo limpia. El ruido en equipos
+  Linux de uso normal sigue sin medir. Una campaña con avisos repetidos paró Flink: hay que agruparlos en el servicio (E2.8).
+- **Siguiente:** decidir si se abren las 65 partidas de evaluación (E2.7). Solo se puede una vez.
