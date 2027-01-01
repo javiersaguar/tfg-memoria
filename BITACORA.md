@@ -2650,3 +2650,17 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Pendiente de Javier.** Las 2 campañas nuevas se suman a las 18 de la revisión a ciegas de enero.
 - **Siguiente paso.** E3.0, la lista de huecos reales. Antes conviene fijar esta versión como `v4.1`: hasta entonces, cada medida tarda 20 minutos porque el motor ya no es el de la referencia.
 - **Archivos tocados (código).** `detection/v4/orden.py`, `detection/v4/test_orden.py`, `eval/v4/disfraces.py`, `eval/v4/test_disfraces.py`, `eval/resultados/v4/disfraces.json`, `detection/rules/filtros/python_multiproceso.yml` y `docs/v4-ordenes.md` (nuevos), `detection/v4/motor.py`, `detection/v4/test_motor.py`, `eval/v4/marcador.py`, `docs/v4-registros.md`, `docs/plan-extras.md`, `docs/e3-deteccion-mixta.md`, `docs/e3-del-hueco-a-la-regla.md`. Commit `384db42`.
+
+### 2027-01-01 — E2, primera parte: la v4 lee Linux, y ocho conjuntos nuevos en el disco
+
+- **Hecho.** Dos lectores nuevos, auditd y syslog (sshd, sudo, cron), y 248 reglas públicas de Linux con el compilador de la v4. No se ha escrito ni ajustado ninguna regla. Guía en `docs/v4-linux.md`.
+- **Resultado en CAM-LDS, escenario 1.** De 27 pasos del ataque, 20 dejan rastro en el registro, 9 dan alguna alerta y solo 3 la dan de su misma técnica: la explotación web, el terminal con Python y linpeas.
+- **El 9 engaña.** Seis vienen de una regla de CVE-2024-3094 que salta con cualquier orden enviada por SSH como administrador.
+- **Lo que se escapa.** Leer `/etc/shadow`, subir a administrador con `sudo dmesg` y el guion que deja la clave SSH.
+- **Ruido sin medir en los procesos.** AIT da cero en 848 horas de equipo, pero su auditd no guarda procesos: solo vale para las reglas de texto. Una regla crítica de la web salta con todo lo que ejecuta `www-data`.
+- **Descargas.** Ocho conjuntos de Linux, nube y macOS, 3,8 GB y 1.127 ficheros con huella. El reparto entre ajuste y evaluación se fijó antes de mirar resultados, en `eval/resultados/reparto-e4.csv`. Falta un fichero de macOS que Windows no dejó guardar.
+- **Hallazgo: CasinoLimit.** Partidas con atacantes humanos, con auditd etiquetado suceso a suceso. El lector nuevo lo entiende sin perder una línea en la partida mirada.
+- **Sin abrir.** El escenario 3 de CAM-LDS y las cuatro capturas de AttackMate.
+- **Pruebas.** Pasan las 744 del proyecto, 21 de ellas nuevas. El motor de Windows no se ha tocado.
+- **Siguiente paso.** E2.3, los patrones P1 y P3 en Linux, y E2.5, CasinoLimit, cuando Javier lo diga.
+- **Archivos tocados (código).** `pipeline/normalize/auditd.py`, `pipeline/normalize/syslog.py`, `pipeline/normalize/test_linux.py`, `detection/linux/`, `eval/linux/`, `eval/reparto.py`, `eval/resultados/reparto-e4.csv` y `docs/v4-linux.md` (nuevos), `docs/plan-extras.md`, `docs/datos-en-disco.md`. Commit `5e58569`.
