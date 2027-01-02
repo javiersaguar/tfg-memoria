@@ -2706,3 +2706,11 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Problema resuelto:** los sucesos de Linux habrían parado el guardado en ClickHouse, también el de Windows.
 - **Límites:** falta el agente que envíe los registros. Un ataque lento no llega al mínimo de intentos. Las partidas de evaluación no se han vuelto a medir.
 - **Siguiente:** nube (AWS, Microsoft 365 y Azure), cuando Javier lo diga.
+
+### 2027-01-02 — E4.1, paso 1: datos y protocolo de denegación de servicio
+- **Hecho:** lector de Orion 2026, perfil de los días de ajuste y protocolo con los límites fijados antes de abrir la evaluación. Todo en `docs/e4-dos.md`.
+- **Resultado:** el volumen no basta, porque el ataque UDP mueve menos paquetes que un pico normal. Las conexiones nuevas sí separan: unas 330 por segundo frente a un
+  máximo normal de 38. En ICMP hay que contar paquetes.
+- **Problemas de los datos:** los días 1 y 2 usan otros nombres de columna, y los flujos se cortan a los 120 segundos cambiando a veces el sentido.
+- **Sin abrir:** los días 1, 4 y 5 de Orion y BOUN DDoS.
+- **Siguiente:** paso 2, elegir y calibrar el detector, cuando Javier lo diga.
