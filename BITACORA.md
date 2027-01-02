@@ -2689,3 +2689,10 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
 - **Problemas:** 24 de las 27 partidas de P3 son el mismo fallo del núcleo. La comprobación de CasinoLimit no es del todo limpia. El ruido en equipos
   Linux de uso normal sigue sin medir. Una campaña con avisos repetidos paró Flink: hay que agruparlos en el servicio (E2.8).
 - **Siguiente:** decidir si se abren las 65 partidas de evaluación (E2.7). Solo se puede una vez.
+
+### 2027-01-02 — E2.7: evaluación única de Linux
+- **Hecho:** abiertas las 65 partidas de evaluación de CasinoLimit, una vez, con las reglas cerradas en `8748da7`.
+- **Resultado:** de 2 a 190 de 1.965 acciones con alerta de su técnica (9,7 %, intervalo del 95 %: 6,9 a 13,1). En ajuste era un 8 %: no hay sobreajuste. P3
+  sale en 25 de las 32 partidas con escalada, y P1 en 7 de las 9 con robo de credenciales.
+- **Límites:** es el mismo concurso con otras personas. 63 de los 190 aciertos son de linpeas, y en 22 de las 28 partidas de P3 aparece el mismo fallo.
+- **Siguiente:** E2.8, agrupar los avisos repetidos en el servicio y contar intentos de fuerza bruta. CasinoLimit ya no vale como prueba.
