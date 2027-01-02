@@ -2696,3 +2696,13 @@ Copia esto al final, en la sección Diario (lo más nuevo abajo):
   sale en 25 de las 32 partidas con escalada, y P1 en 7 de las 9 con robo de credenciales.
 - **Límites:** es el mismo concurso con otras personas. 63 de los 190 aciertos son de linpeas, y en 22 de las 28 partidas de P3 aparece el mismo fallo.
 - **Siguiente:** E2.8, agrupar los avisos repetidos en el servicio y contar intentos de fuerza bruta. CasinoLimit ya no vale como prueba.
+
+### 2027-01-02 — E2.8: servicio de Linux, avisos agrupados y fuerza bruta
+- **Hecho:** servicio que lee los registros de Linux de Redpanda y publica en los temas de la v4. Agrupa los avisos repetidos y trae dos reglas que
+  cuentan intentos fallidos, de `su` y de SSH, con el número de las reglas públicas de Elastic. Commit `cbd7dba`.
+- **Resultado:** en las 63 partidas de ajuste, 356.498 avisos quedan en 142.705, y los patrones leen 19.027 como mucho. P1 y P3 dan las mismas
+  campañas. La fuerza bruta salta en 12 partidas, 8 de ellas por ataques desde Internet. Las acciones detectadas no cambian: 178 de 2.218.
+- **Comprobado en vivo:** 678.483 sucesos con Redpanda, Flink y ClickHouse, matando un proceso a mitad. No falta ni sobra ninguna alerta.
+- **Problema resuelto:** los sucesos de Linux habrían parado el guardado en ClickHouse, también el de Windows.
+- **Límites:** falta el agente que envíe los registros. Un ataque lento no llega al mínimo de intentos. Las partidas de evaluación no se han vuelto a medir.
+- **Siguiente:** nube (AWS, Microsoft 365 y Azure), cuando Javier lo diga.
